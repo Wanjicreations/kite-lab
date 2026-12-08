@@ -1,37 +1,32 @@
-import type { DifficultyKey, KeyBindings } from '../config';
+import type { DifficultyKey } from '../config';
+import { keyLabel, type KeyAction, type Settings } from '../settings';
 import { byId, setVisible } from './dom';
-
-export interface RunOptions {
-  leftClickAttackMove: boolean;
-  showRange: boolean;
-  difficulty: DifficultyKey;
-}
 
 export class Menu {
   private readonly root = byId('menu');
-  private readonly lcam = byId('optLcam', HTMLInputElement);
-  private readonly range = byId('optRange', HTMLInputElement);
   private readonly diff = byId('optDiff', HTMLSelectElement);
+  private readonly summary = byId('optSummary');
 
-  constructor(onStart: () => void) {
+  constructor(
+    onStart: () => void,
+    onSettings: () => void,
+    onDifficulty: (d: DifficultyKey) => void,
+  ) {
     byId('startBtn', HTMLButtonElement).addEventListener('click', onStart);
+    byId('settingsBtn', HTMLButtonElement).addEventListener('click', onSettings);
+    this.diff.addEventListener('change', () => onDifficulty(this.diff.value as DifficultyKey));
   }
 
-  read(): RunOptions {
-    return {
-      leftClickAttackMove: this.lcam.checked,
-      showRange: this.range.checked,
-      difficulty: this.diff.value as DifficultyKey,
-    };
-  }
-
-  /** Shows the current key bindings in the controls list. */
-  showKeys(keys: KeyBindings): void {
-    for (const el of this.root.querySelectorAll<HTMLElement>('[data-key],[data-key-label]')) {
-      const action = (el.dataset.key ?? el.dataset.keyLabel) as keyof KeyBindings;
-      const key = keys[action];
-      if (key) el.textContent = key.length === 1 ? key.toUpperCase() : key;
+  /** Shows the current settings: difficulty, key bindings and a one-line summary. */
+  update(s: Settings): void {
+    this.diff.value = s.difficulty;
+    for (const el of this.root.querySelectorAll<HTMLElement>('[data-key]')) {
+      el.textContent = keyLabel(s.keys[el.dataset.key as KeyAction]);
     }
+    const sound = s.muted ? 'muted' : `${Math.round(s.volume * 100)}%`;
+    this.summary.textContent =
+      `Range circle ${s.showRange ? 'on' : 'off'} · ` +
+      `left-click attack-move ${s.leftClickAttackMove ? 'on' : 'off'} · sound ${sound}`;
   }
 
   show(): void {

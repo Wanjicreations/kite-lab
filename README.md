@@ -37,7 +37,7 @@ opened from a sub-folder.
 | Hold right-click       | Keep moving toward the cursor                                                                                             |
 | Right-click an enemy   | Attack it (walks into range first if needed)                                                                              |
 | **A**, then left-click | Attack-move: attack the in-range enemy nearest the cursor, or walk there and attack the first enemy that comes into range |
-| Left-click (option)    | Attack-move without pressing A (toggle in the menu)                                                                       |
+| Left-click (option)    | Attack-move without pressing A (turn on in Settings)                                                                      |
 | **S**                  | Stop                                                                                                                      |
 | **C**                  | Toggle the attack-range circle                                                                                            |
 | **Esc**                | Pause / resume                                                                                                            |
@@ -45,6 +45,11 @@ opened from a sub-folder.
 | **F3**                 | Frame-rate overlay (FPS, frame times, sim ticks per frame)                                                                |
 
 Switching windows or tabs pauses the game and releases a held right-click.
+
+**Settings** (from the menu or the pause screen) let you rebind attack-move, stop and
+the range toggle (R, Esc, Space and F3 are reserved; picking a key that's already used
+swaps the two), turn on left-click attack-move, choose whether the range circle starts
+on, pick the difficulty and set the volume. Everything is saved in your browser.
 
 ### How attacks work
 

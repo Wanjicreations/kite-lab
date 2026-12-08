@@ -37,20 +37,19 @@
         </div>
         <div class="opts">
           <label
-            ><input type="checkbox" id="optLcam" /> Left-click = attack-move (no need to press
-            <span data-key-label="attackMove">A</span>)</label
-          >
-          <label><input type="checkbox" id="optRange" checked /> Show attack range</label>
-          <label
             >Difficulty
             <select id="optDiff">
               <option value="easy">Easy</option>
-              <option value="normal" selected>Normal</option>
+              <option value="normal">Normal</option>
               <option value="hard">Hard</option>
             </select>
           </label>
+          <div class="summary" id="optSummary"></div>
         </div>
-        <div class="row"><button id="startBtn">Start (60s)</button></div>
+        <div class="row">
+          <button id="startBtn">Start (60s)</button>
+          <button class="secondary" id="settingsBtn">Settings</button>
+        </div>
       </div>
     </div>
 
@@ -60,6 +59,7 @@
         <p class="sub">Press Esc or click Resume.</p>
         <div class="row center">
           <button id="resumeBtn">Resume</button>
+          <button class="secondary" id="pauseSettingsBtn">Settings</button>
           <button class="secondary" id="quitBtn">Quit to menu</button>
         </div>
       </div>
@@ -72,6 +72,54 @@
         <div class="row">
           <button id="againBtn">Play again (R)</button>
           <button class="secondary" id="menuBtn">Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="settings" class="overlay hidden">
+      <div class="panel">
+        <h1>Settings</h1>
+        <h2>Gameplay</h2>
+        <div class="opts">
+          <label
+            >Difficulty
+            <select id="setDiff">
+              <option value="easy">Easy</option>
+              <option value="normal">Normal</option>
+              <option value="hard">Hard</option>
+            </select>
+          </label>
+          <label
+            ><input type="checkbox" id="setLcam" /> Left-click = attack-move (no need to press
+            <span data-key-label="attackMove">A</span>)</label
+          >
+          <label
+            ><input type="checkbox" id="setRange" /> Show the attack-range circle when a run
+            starts</label
+          >
+        </div>
+        <h2>Keys</h2>
+        <div class="opts">
+          <div class="binds">
+            <span>Attack-move</span><button class="key" data-bind="attackMove">A</button>
+            <span>Stop</span><button class="key" data-bind="stop">S</button>
+            <span>Toggle range circle</span><button class="key" data-bind="toggleRange">C</button>
+          </div>
+          <p class="hint" id="bindHint">
+            Click a key, then press the new one. Esc cancels. R, Esc, Space and F3 are reserved.
+          </p>
+        </div>
+        <h2>Sound</h2>
+        <div class="opts">
+          <label
+            >Master volume <input type="range" id="setVol" min="0" max="100" step="1" />
+            <output id="setVolOut">60%</output></label
+          >
+          <label><input type="checkbox" id="setMute" /> Mute</label>
+        </div>
+        <div class="row">
+          <button id="settingsDone">Done</button>
+          <button class="secondary" id="settingsReset">Reset to defaults</button>
         </div>
       </div>
     </div>

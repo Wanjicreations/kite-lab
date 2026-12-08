@@ -1,0 +1,92 @@
+// Player preferences: pure data and validation (no DOM), so it can be unit-tested.
+// Loading and saving live in ui/storage.ts.
+
+import { DEFAULT_KEYS, DIFFICULTIES, type DifficultyKey, type KeyBindings } from './config';
+
+export interface Settings {
+  keys: KeyBindings;
+  leftClickAttackMove: boolean;
+  showRange: boolean;
+  difficulty: DifficultyKey;
+  /** Master volume, 0..1. */
+  volume: number;
+  muted: boolean;
+}
+
+export const DEFAULT_SETTINGS: Readonly<Settings> = {
+  keys: DEFAULT_KEYS,
+  leftClickAttackMove: false,
+  showRange: true,
+  difficulty: 'normal',
+  volume: 0.6,
+  muted: false,
+};
+
+export type KeyAction = keyof KeyBindings;
+export const KEY_ACTIONS: readonly KeyAction[] = ['attackMove', 'stop', 'toggleRange'];
+
+/** Keys with a fixed meaning (restart, pause, debug) that can't be rebound. */
+export const RESERVED_KEYS: ReadonlySet<string> = new Set(['r', 'escape', 'f3', ' ']);
+
+/**
+ * Normalises a `KeyboardEvent.key` for binding: single printable characters only,
+ * lower-cased. Returns null for keys that can't be bound.
+ */
+export function bindableKey(key: string): string | null {
+  if (key.length !== 1) return null;
+  const k = key.toLowerCase();
+  return RESERVED_KEYS.has(k) ? null : k;
+}
+
+/** How a bound key is shown in the UI. */
+export const keyLabel = (key: string): string => key.toUpperCase();
+
+/**
+ * Binds `key` to `action`. If another action already uses that key, the two
+ * swap, so every action always keeps a unique key.
+ */
+export function rebindKey(keys: KeyBindings, action: KeyAction, key: string): KeyBindings {
+  const next = { ...keys };
+  for (const other of KEY_ACTIONS) {
+    if (other !== action && next[other] === key) next[other] = keys[action];
+  }
+  next[action] = key;
+  return next;
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+
+/** Builds valid settings from anything (e.g. parsed localStorage), falling back to defaults. */
+export function sanitizeSettings(raw: unknown): Settings {
+  const d = DEFAULT_SETTINGS;
+  const r = isObject(raw) ? raw : {};
+  const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
+
+  let keys: KeyBindings = { ...d.keys };
+  if (isObject(r.keys)) {
+    const stored = r.keys;
+    for (const action of KEY_ACTIONS) {
+      const v = stored[action];
+      const k = typeof v === 'string' ? bindableKey(v) : null;
+      if (k) keys = rebindKey(keys, action, k);
+    }
+  }
+
+  const volume =
+    typeof r.volume === 'number' && Number.isFinite(r.volume)
+      ? Math.min(1, Math.max(0, r.volume))
+      : d.volume;
+  const difficulty =
+    typeof r.difficulty === 'string' && Object.hasOwn(DIFFICULTIES, r.difficulty)
+      ? (r.difficulty as DifficultyKey)
+      : d.difficulty;
+
+  return {
+    keys,
+    leftClickAttackMove: bool(r.leftClickAttackMove, d.leftClickAttackMove),
+    showRange: bool(r.showRange, d.showRange),
+    difficulty,
+    volume,
+    muted: bool(r.muted, d.muted),
+  };
+}

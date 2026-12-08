@@ -193,3 +193,65 @@ select {
   border-radius: 6px;
   margin: 0 0 16px;
 }
+
+h2 {
+  margin: 14px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #8b98a9;
+}
+
+.summary {
+  font-size: 12px;
+  color: #8b98a9;
+  margin: 4px 0 2px;
+}
+
+.binds {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 14px;
+  align-items: center;
+  font-size: 14px;
+  color: #c2ccd8;
+  margin: 4px 0;
+}
+
+button.key {
+  min-width: 64px;
+  padding: 5px 12px;
+  font-size: 14px;
+  background: #1d2633;
+  color: #e6edf3;
+  border: 1px solid #2f3d50;
+  border-bottom-width: 2px;
+}
+
+button.key.listening {
+  border-color: #c89b3c;
+  color: #c89b3c;
+}
+
+.hint {
+  font-size: 12px;
+  color: #6b7a8c;
+  margin: 8px 0 2px;
+  min-height: 1.3em;
+}
+
+.hint.warn {
+  color: #f0883e;
+}
+
+input[type='range'] {
+  flex: 1;
+  accent-color: #c89b3c;
+}
+
+output {
+  min-width: 3.2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

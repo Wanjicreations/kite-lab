@@ -1,7 +1,7 @@
 // Boot: wires the fixed-step loop, input, simulation, renderer and DOM overlays.
 
 import './style.css';
-import { CLICK, DEFAULT_KEYS, DT, type KeyBindings } from './config';
+import { CLICK, DT } from './config';
 import { startLoop } from './core/loop';
 import { Input, type InputOptions } from './core/input';
 import { randomSeed } from './core/rng';
@@ -15,7 +15,9 @@ import { byId } from './ui/dom';
 import { Menu } from './ui/menu';
 import { PauseOverlay } from './ui/pause';
 import { ResultsOverlay } from './ui/results';
-import { loadBest, saveBest } from './ui/storage';
+import { SettingsPanel } from './ui/settings-panel';
+import { loadBest, loadSettings, saveBest, saveSettings } from './ui/storage';
+import type { Settings } from './settings';
 
 const map = ARENA;
 const canvas = byId('game', HTMLCanvasElement);
@@ -30,8 +32,11 @@ let endHandled = false;
 let showRange = true;
 let ticksThisFrame = 0;
 
-const keys: KeyBindings = { ...DEFAULT_KEYS };
-const inputOptions: InputOptions = { leftClickAttackMove: false, keys };
+let settings: Settings = loadSettings();
+const inputOptions: InputOptions = {
+  leftClickAttackMove: settings.leftClickAttackMove,
+  keys: settings.keys,
+};
 
 const isActive = (): boolean => state !== null && state.status === 'running' && !paused;
 
@@ -39,7 +44,7 @@ const input = new Input(canvas, view, inputOptions, {
   getState: () => state,
   isActive,
   onPauseToggle: () => {
-    if (state && state.status === 'running') setPaused(!paused);
+    if (state && state.status === 'running' && !settingsPanel.visible) setPaused(!paused);
   },
   onRestart: () => {
     if (state && state.status !== 'running' && results.visible) startGame();
@@ -55,9 +60,33 @@ const input = new Input(canvas, view, inputOptions, {
   },
 });
 
-const menu = new Menu(startGame);
-menu.showKeys(keys);
-const pauseUi = new PauseOverlay(() => setPaused(false), quitToMenu);
+/** Applies and saves new settings. Takes effect immediately, even mid-run. */
+function applySettings(next: Settings): void {
+  settings = next;
+  saveSettings(settings);
+  inputOptions.keys = settings.keys;
+  inputOptions.leftClickAttackMove = settings.leftClickAttackMove;
+  menu.update(settings);
+}
+
+const settingsPanel = new SettingsPanel(() => settings, applySettings);
+const menu = new Menu(
+  startGame,
+  () => {
+    menu.hide();
+    settingsPanel.open(() => menu.show());
+  },
+  (difficulty) => applySettings({ ...settings, difficulty }),
+);
+menu.update(settings);
+const pauseUi = new PauseOverlay(
+  () => setPaused(false),
+  () => {
+    pauseUi.setVisible(false);
+    settingsPanel.open(() => pauseUi.setVisible(true));
+  },
+  quitToMenu,
+);
 const results = new ResultsOverlay(startGame, () => {
   results.hide();
   state = null;
@@ -65,10 +94,8 @@ const results = new ResultsOverlay(startGame, () => {
 });
 
 function startGame(): void {
-  const opts = menu.read();
-  inputOptions.leftClickAttackMove = opts.leftClickAttackMove;
-  showRange = opts.showRange;
-  state = createState({ seed: randomSeed(), difficulty: opts.difficulty, map });
+  showRange = settings.showRange;
+  state = createState({ seed: randomSeed(), difficulty: settings.difficulty, map });
   paused = false;
   endHandled = false;
   fx.clear();

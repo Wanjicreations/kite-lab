@@ -2,6 +2,7 @@
 // every access is guarded and falls back to defaults.
 
 import type { DifficultyKey } from '../config';
+import { sanitizeSettings, type Settings } from '../settings';
 
 const BEST_KEY = 'kitelab_best';
 
@@ -26,3 +27,8 @@ export type BestScores = Partial<Record<DifficultyKey, number>>;
 
 export const loadBest = (): BestScores => loadJson<BestScores>(BEST_KEY, {});
 export const saveBest = (best: BestScores): void => saveJson(BEST_KEY, best);
+
+const SETTINGS_KEY = 'kitelab_settings';
+
+export const loadSettings = (): Settings => sanitizeSettings(loadJson<unknown>(SETTINGS_KEY, null));
+export const saveSettings = (s: Settings): void => saveJson(SETTINGS_KEY, s);
