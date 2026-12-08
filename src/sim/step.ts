@@ -2,6 +2,8 @@ import { RUN, RUN_TICKS, TICK_HZ } from '../config';
 import { applyCommand, type Command } from './commands';
 import { updateBolts } from './bolts';
 import { updateDodge } from './dodge';
+import { updateLastHit } from './lasthit';
+import { MODES } from '../modes';
 import { emit } from './emit';
 import { updateEnemies, updateSpawner } from './enemies';
 import { recycleInPlace } from './math';
@@ -49,6 +51,8 @@ export function stepSim(state: SimState, commands: readonly Command[] = []): voi
   updatePlayer(state);
   if (state.mode === 'dodge') {
     updateDodge(state);
+  } else if (state.mode === 'lasthit') {
+    updateLastHit(state);
   } else {
     updateSpawner(state);
     updateEnemies(state);
@@ -73,8 +77,10 @@ export function stepSim(state: SimState, commands: readonly Command[] = []): voi
     emit(state, 'runEnd', p.x, p.y, 0);
   } else if (state.tick >= RUN_TICKS) {
     state.status = 'won';
-    state.survivalBonus = RUN.survivalBonusBase + Math.round(p.hp * RUN.survivalBonusPerHp);
-    state.score += state.survivalBonus;
+    if (MODES[state.mode].hasHp) {
+      state.survivalBonus = RUN.survivalBonusBase + Math.round(p.hp * RUN.survivalBonusPerHp);
+      state.score += state.survivalBonus;
+    }
     emit(state, 'runEnd', p.x, p.y, 1);
   }
 }

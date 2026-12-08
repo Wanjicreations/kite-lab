@@ -1,7 +1,7 @@
 // What the results screen shows for each mode: the stat tiles, the headline
 // percentage tracked in the history, and the coaching tip. Pure (no DOM).
 
-import { coachingTip, dodgeTip, type CoachTip } from './coach';
+import { coachingTip, dodgeTip, lastHitTip, type CoachTip } from './coach';
 import type { ModeKey } from './modes';
 import type { StatsSummary } from './sim';
 
@@ -16,6 +16,8 @@ export function focusOf(mode: ModeKey, s: StatsSummary): number {
   switch (mode) {
     case 'kite':
       return s.kiteEfficiency;
+    case 'lasthit':
+      return s.csPercent;
     case 'dodge':
       return s.dodged;
   }
@@ -52,6 +54,23 @@ export function resultTiles(mode: ModeKey, s: StatsSummary): Tile[] {
             ]
           : []),
       ];
+    case 'lasthit':
+      return [
+        { value: `${s.csPercent}%`, label: 'CS', hint: 'Last hits out of minions that died' },
+        { value: s.kills, label: 'Last hits' },
+        { value: s.missed, label: 'Missed', hint: 'Died to the allied wave' },
+        {
+          value: s.lateShots,
+          label: 'Too late',
+          hint: 'Missed with your shot already on the way',
+        },
+        {
+          value: `${s.accuracy}%`,
+          label: 'Target-click accuracy',
+          hint: 'Right-clicks on minions vs. near-misses',
+        },
+        { value: s.cancels, label: 'Cancelled autos', hint: 'Moved or re-targeted during wind-up' },
+      ];
     case 'dodge':
       return [
         {
@@ -72,6 +91,8 @@ export function modeTip(mode: ModeKey, s: StatsSummary, survived: boolean): Coac
   switch (mode) {
     case 'kite':
       return coachingTip(s, survived);
+    case 'lasthit':
+      return lastHitTip(s);
     case 'dodge':
       return dodgeTip(s, survived);
   }

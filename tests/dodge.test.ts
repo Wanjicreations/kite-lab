@@ -6,7 +6,7 @@ import { events, move, runScript, runTicks } from './helpers';
 /** A dodge-mode state with the cast timer off, so tests fire shots by hand. */
 function dodgeState(difficulty: 'easy' | 'normal' | 'hard' = 'normal'): SimState {
   const s = createState({ seed: 1, mode: 'dodge', difficulty });
-  s.castTimer = Infinity;
+  s.modeTimer = Infinity;
   return s;
 }
 
@@ -98,7 +98,7 @@ describe('skillshot dodge', () => {
       const s = dodgeState(difficulty);
       const p = s.player;
       runScript(s, 30, { 1: [move(p.x + 600, p.y)] });
-      s.castTimer = 0;
+      s.modeTimer = 0;
       s.time = 1; // before waves and blasts: always a bolt
       stepSim(s);
       const c = s.casters.find((x) => x.windupTicks > 0);

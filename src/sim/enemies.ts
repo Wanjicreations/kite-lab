@@ -81,6 +81,8 @@ export function addEnemy(state: SimState, kind: EnemyKind, x: number, y: number)
     abilityTicks: 0,
     aimX: 1,
     aimY: 0,
+    homeX: x,
+    homeY: y,
   };
   e.id = state.nextEnemyId++;
   e.kind = kind;
@@ -100,6 +102,8 @@ export function addEnemy(state: SimState, kind: EnemyKind, x: number, y: number)
   e.abilityTicks = kind === 'spitter' ? SPIT_FIRST_TICKS : 0;
   e.aimX = 1;
   e.aimY = 0;
+  e.homeX = x;
+  e.homeY = y;
   resolveCircle(e, e.radius, state.map);
   e.prevX = e.x;
   e.prevY = e.y;
@@ -166,6 +170,22 @@ export function updateSpawner(state: SimState): void {
   }
 }
 
+/** Pushes `e` out of every other live unit it overlaps (part of the overlap per tick). */
+export function separate(e: Enemy, enemies: readonly Enemy[]): void {
+  for (const o of enemies) {
+    if (o === e || o.dead) continue;
+    const dx = e.x - o.x;
+    const dy = e.y - o.y;
+    const dd = Math.hypot(dx, dy);
+    const min = e.radius + o.radius;
+    if (dd < min && dd > 0.001) {
+      const push = (min - dd) * ENEMY.separation;
+      e.x += (dx / dd) * push;
+      e.y += (dy / dd) * push;
+    }
+  }
+}
+
 /** Chase, separation, world collision and contact damage. Sequential, like the prototype. */
 export function updateEnemies(state: SimState): void {
   const p = state.player;
@@ -180,18 +200,7 @@ export function updateEnemies(state: SimState): void {
     else if (e.kind === 'spitter') updateSpitter(state, e);
     else chase(e, p);
 
-    for (const o of enemies) {
-      if (o === e || o.dead) continue;
-      const dx = e.x - o.x;
-      const dy = e.y - o.y;
-      const dd = Math.hypot(dx, dy);
-      const min = e.radius + o.radius;
-      if (dd < min && dd > 0.001) {
-        const push = (min - dd) * ENEMY.separation;
-        e.x += (dx / dd) * push;
-        e.y += (dy / dd) * push;
-      }
-    }
+    separate(e, enemies);
     resolveCircle(e, e.radius, state.map);
 
     const contact =

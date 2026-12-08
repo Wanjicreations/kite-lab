@@ -5,7 +5,7 @@ import { RUN } from './config';
 import type { StatsSummary } from './sim';
 
 export type CoachArea =
-  'cancels' | 'accuracy' | 'kiting' | 'uptime' | 'dodging' | 'survival' | 'none';
+  'cancels' | 'accuracy' | 'kiting' | 'uptime' | 'dodging' | 'survival' | 'lasthit' | 'none';
 
 export interface CoachTip {
   area: CoachArea;
@@ -142,5 +142,43 @@ export function dodgeTip(s: StatsSummary, survived: boolean): CoachTip {
     text: survived
       ? `Clean dodging: ${s.dodged}% of shots missed you. Try a harder difficulty, where casters aim further ahead.`
       : 'Good dodging for most of the run. Keep moving in short steps to last the full minute.',
+  };
+}
+
+/** Last-hitting mode: late shots, minions left alone, cancelled autos. */
+export function lastHitTip(s: StatsSummary): CoachTip {
+  const died = s.kills + s.missed;
+  if (died >= 6 && s.lateShots >= 2 && s.lateShots >= s.missed * 0.4) {
+    return {
+      area: 'lasthit',
+      text:
+        `${plural(s.lateShots, 'minion', 'minions')} died while your shot was already on its ` +
+        'way. The wind-up and the flight both take time, so start the auto a moment earlier: ' +
+        'when the health bar is just above the white tick, not on it.',
+    };
+  }
+  if (died >= 6 && s.csPercent < 75) {
+    return {
+      area: 'lasthit',
+      text:
+        `You missed ${plural(s.missed, 'minion', 'minions')} without a shot on the way. Watch ` +
+        'the whole wave, not just one minion: ranged minions have less health and drop first, ' +
+        'and a new wave arrives every 14 seconds.',
+    };
+  }
+  if (s.cancels >= 3) {
+    return {
+      area: 'cancels',
+      text:
+        `You cancelled ${plural(s.cancels, 'auto', 'autos')} by switching targets or moving ` +
+        'during the wind-up. Pick the minion first, then let the shot leave.',
+    };
+  }
+  return {
+    area: 'none',
+    text:
+      died > 0
+        ? `Sharp last-hitting: ${s.csPercent}% of minions were yours. Try Hard, where they lose health faster.`
+        : 'No minions died this run. Right-click a minion when its health bar reaches the white tick.',
   };
 }

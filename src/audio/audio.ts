@@ -15,6 +15,7 @@ const EVENT_SOUND: Partial<Record<SimEvent['type'], SoundKind>> = {
   enemyShot: 'spit',
   boltBlocked: 'block',
   blastWarn: 'mark',
+  minionLost: 'block',
   blastLanded: 'boom',
 };
 

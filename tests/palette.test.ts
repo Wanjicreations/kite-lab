@@ -14,8 +14,15 @@ describe('palettes', () => {
     }
   });
 
-  it('colour-blind enemy colours are all different', () => {
-    const colours = Object.values(COLORBLIND.enemy);
-    expect(new Set(colours).size).toBe(colours.length);
+  it('colour-blind colours differ between kinds that share a mode', () => {
+    // Okabe-Ito has few colours, so modes reuse them; no mode shows two kinds alike.
+    const groups: (keyof typeof ENEMY_TYPES)[][] = [
+      ['grunt', 'runner', 'tank', 'dasher', 'spitter'],
+      ['melee', 'ranged'],
+    ];
+    for (const kinds of groups) {
+      const colours = kinds.map((k) => COLORBLIND.enemy[k]);
+      expect(new Set(colours).size).toBe(colours.length);
+    }
   });
 });

@@ -10,9 +10,12 @@ export interface Palette {
   enemy: Readonly<Record<EnemyKind, string>>;
   /** Shape inside every kind (dashers and spitters always have one). */
   allMarkers: boolean;
-  /** Filled and empty enemy HP pips. */
+  /** Filled and empty enemy HP pips (also the minions' health bars). */
   pip: string;
   pipEmpty: string;
+  /** Last-hitting: the "one shot kills" tick on a minion's health bar. */
+  lastHitTick: string;
+  missedText: string;
   player: string;
   playerHurt: string;
   playerEdge: string;
@@ -62,10 +65,14 @@ export const STANDARD: Readonly<Palette> = {
     tank: '#a371f7',
     dasher: '#2fbfa8',
     spitter: '#db61a2',
+    melee: '#c98a5a',
+    ranged: '#8f7fd6',
   },
   allMarkers: false,
   pip: '#e5534b',
   pipEmpty: 'rgba(255,255,255,0.15)',
+  lastHitTick: '#ffffff',
+  missedText: 'rgb(170,180,190)',
   player: '#4aa3ff',
   playerHurt: '#ff8080',
   playerEdge: '#cfe6ff',
@@ -114,10 +121,14 @@ export const COLORBLIND: Readonly<Palette> = {
     tank: '#cc79a7',
     dasher: '#009e73',
     spitter: '#f0e442',
+    melee: '#e69f00',
+    ranged: '#cc79a7',
   },
   allMarkers: true,
   pip: '#f5f5f5',
   pipEmpty: 'rgba(255,255,255,0.18)',
+  lastHitTick: '#56b4e9',
+  missedText: 'rgb(190,190,190)',
   player: '#56b4e9',
   playerHurt: '#ffffff',
   playerEdge: '#e8f4fc',

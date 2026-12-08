@@ -23,6 +23,8 @@ const SPIT_WINDUP_TICKS = secondsToTicks(SPITTER.windup);
 const AIM_LINE = 170;
 /** Skillshot dodge: lanes are drawn this long and clipped to the arena. */
 const LANE_LENGTH = 2000;
+/** Enemies with more HP than this get a health bar instead of pips. */
+const MAX_PIPS = 8;
 
 const TAU = Math.PI * 2;
 const DASH = [6, 8];
@@ -39,6 +41,9 @@ export class Renderer {
   private pipFull = STANDARD.pip;
   private pipEmpty = STANDARD.pipEmpty;
   private allMarkers = STANDARD.allMarkers;
+  private lastHitTick = STANDARD.lastHitTick;
+  /** Last-hitting: damage of one shot, for the tick on minion health bars (0 = no tick). */
+  private oneShot = 0;
 
   /** Colours for the world, HUD and effects (see the colour-blind setting). */
   get palette(): Palette {
@@ -51,6 +56,7 @@ export class Renderer {
     this.pipFull = p.pip;
     this.pipEmpty = p.pipEmpty;
     this.allMarkers = p.allMarkers;
+    this.lastHitTick = p.lastHitTick;
   }
 
   constructor(
@@ -88,6 +94,7 @@ export class Renderer {
 
     const pal = this.palette;
     const attacks = MODES[s.mode].attacks;
+    this.oneShot = s.mode === 'lasthit' ? s.playerDamage : 0;
     if (opts.showRange && attacks) {
       ctx.strokeStyle = pal.range;
       ctx.lineWidth = 2;
@@ -141,17 +148,32 @@ export class Renderer {
     ctx.strokeStyle = e.mode === 'recover' ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.45)';
     ctx.lineWidth = 2;
     ctx.stroke();
-    if (this.allMarkers || e.kind === 'dasher' || e.kind === 'spitter') {
+    if (this.allMarkers || e.kind === 'dasher' || e.kind === 'spitter' || e.kind === 'ranged') {
       this.drawMarker(e, x, y, pop);
     }
 
-    // HP pips
-    const pw = 8;
-    const gap = 2;
-    const tw = e.maxHp * pw + (e.maxHp - 1) * gap;
-    for (let i = 0; i < e.maxHp; i++) {
-      ctx.fillStyle = i < e.hp ? this.pipFull : this.pipEmpty;
-      ctx.fillRect(x - tw / 2 + i * (pw + gap), y - e.radius - 12, pw, 4);
+    if (e.maxHp <= MAX_PIPS) {
+      // HP pips
+      const pw = 8;
+      const gap = 2;
+      const tw = e.maxHp * pw + (e.maxHp - 1) * gap;
+      for (let i = 0; i < e.maxHp; i++) {
+        ctx.fillStyle = i < e.hp ? this.pipFull : this.pipEmpty;
+        ctx.fillRect(x - tw / 2 + i * (pw + gap), y - e.radius - 12, pw, 4);
+      }
+    } else {
+      // Health bar, with a tick where one of your shots would kill.
+      const bw = 34;
+      const bx = x - bw / 2;
+      const by = y - e.radius - 12;
+      ctx.fillStyle = this.pipEmpty;
+      ctx.fillRect(bx, by, bw, 5);
+      ctx.fillStyle = this.pipFull;
+      ctx.fillRect(bx, by, (bw * Math.max(0, e.hp)) / e.maxHp, 5);
+      if (this.oneShot > 0) {
+        ctx.fillStyle = this.lastHitTick;
+        ctx.fillRect(bx + (bw * this.oneShot) / e.maxHp - 1, by - 2, 2, 9);
+      }
     }
     ctx.globalAlpha = 1;
 
@@ -180,6 +202,11 @@ export class Renderer {
       // Plain: the absence of a shape is its shape.
     } else if (e.kind === 'runner') {
       ctx.arc(x, y, r * 0.3, 0, TAU);
+      ctx.fill();
+    } else if (e.kind === 'melee') {
+      // Plain, like grunts.
+    } else if (e.kind === 'ranged') {
+      ctx.arc(x, y, r * 0.35, 0, TAU);
       ctx.fill();
     } else if (e.kind === 'tank') {
       const h = r * 0.38;

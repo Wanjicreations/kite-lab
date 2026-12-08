@@ -21,6 +21,10 @@ export interface Stats {
   dodgeChances: number;
   /** Of those, lunges and bolts that hit you. */
   dodgeFails: number;
+  /** Last-hitting: minions that died to the allied wave instead of your shot. */
+  missed: number;
+  /** Of those, ones that died while you were winding up on them or your shot was in flight. */
+  lateShots: number;
 }
 
 export function createStats(): Stats {
@@ -37,6 +41,8 @@ export function createStats(): Stats {
     actions: 0,
     dodgeChances: 0,
     dodgeFails: 0,
+    missed: 0,
+    lateShots: 0,
   };
 }
 
@@ -63,6 +69,10 @@ export interface StatsSummary {
   dodged: number;
   /** Of those, the ones that hit you. */
   dodgeHits: number;
+  /** Last-hitting: minions you killed / minions that died, %. */
+  csPercent: number;
+  missed: number;
+  lateShots: number;
 }
 
 export const pct = (a: number, b: number): number => (b > 0 ? Math.round((a / b) * 100) : 0);
@@ -88,5 +98,8 @@ export function summarize(
     dodgeChances: stats.dodgeChances,
     dodged: pct(Math.max(0, stats.dodgeChances - stats.dodgeFails), stats.dodgeChances),
     dodgeHits: stats.dodgeFails,
+    csPercent: pct(stats.kills, stats.kills + stats.missed),
+    missed: stats.missed,
+    lateShots: stats.lateShots,
   };
 }

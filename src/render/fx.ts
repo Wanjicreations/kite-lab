@@ -6,7 +6,8 @@ import { DODGE, FX_LIFETIME } from '../config';
 import type { SimEvent } from '../sim';
 import { STANDARD, type Palette } from './palette';
 
-type FxKind = 'move' | 'amove' | 'atk' | 'miss' | 'cancel' | 'dmg' | 'kill' | 'puff' | 'boom';
+type FxKind =
+  'move' | 'amove' | 'atk' | 'miss' | 'cancel' | 'dmg' | 'kill' | 'puff' | 'boom' | 'lost';
 
 interface Fx {
   active: boolean;
@@ -78,6 +79,9 @@ export class FxSystem {
           break;
         case 'boltBlocked':
           this.add('puff', ev.x, ev.y, 0);
+          break;
+        case 'minionLost':
+          this.add('lost', ev.x, ev.y, ev.value);
           break;
         case 'blastLanded':
           this.add('boom', ev.x, ev.y, 0);
@@ -166,6 +170,12 @@ export class FxSystem {
           ctx.fillStyle = this.palette.killText;
           ctx.font = FONT_NUMBER;
           ctx.fillText(label('+', f.val), f.x, f.y - 10 - k * 30);
+          break;
+        case 'lost':
+          ctx.globalAlpha = 1 - k;
+          ctx.fillStyle = this.palette.missedText;
+          ctx.font = FONT_CANCEL;
+          ctx.fillText(f.val === 1 ? 'too late' : 'missed', f.x, f.y - 14 - k * 20);
           break;
         case 'cancel':
           ctx.globalAlpha = 1 - k;

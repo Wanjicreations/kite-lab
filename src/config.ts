@@ -71,7 +71,15 @@ export const CLICK = {
   nearMissTolerance: 34,
 } as const;
 
-export type EnemyKind = 'grunt' | 'runner' | 'tank' | 'dasher' | 'spitter';
+export type EnemyKind =
+  | 'grunt'
+  | 'runner'
+  | 'tank'
+  | 'dasher'
+  | 'spitter'
+  // Last-hitting mode
+  | 'melee'
+  | 'ranged';
 
 export interface EnemyType {
   readonly hp: number;
@@ -88,7 +96,36 @@ export const ENEMY_TYPES: Readonly<Record<EnemyKind, EnemyType>> = {
   // Extra enemies (setting "Dashers and spitters"). Not in the prototype.
   dasher: { hp: 3, radius: 17, speed: 92, damage: 14, score: 200 },
   spitter: { hp: 2, radius: 16, speed: 88, damage: 6, score: 200 },
+  // Last-hitting minions: harmless, worth gold (score) only if you land the killing blow.
+  melee: { hp: 48, radius: 15, speed: 80, damage: 0, score: 20 },
+  ranged: { hp: 32, radius: 13, speed: 80, damage: 0, score: 15 },
 };
+
+/**
+ * Last-hitting mode: waves of minions walk in and hold a line while an unseen allied
+ * wave chips at them. Your shots deal `playerDamage`; only killing blows earn gold.
+ */
+export const LASTHIT = {
+  playerDamage: 10,
+  /** Seconds before the first wave, and between waves. */
+  firstWave: 1.5,
+  waveInterval: 14,
+  meleePerWave: 3,
+  rangedPerWave: 3,
+  /** Where minions stand: the melee line this far right of the player's start, ranged behind. */
+  frontOffset: 190,
+  backOffset: 255,
+  /** Vertical gap between minions in a line. */
+  spacing: 70,
+  /** Seconds a minion stands at its spot before the allied wave starts hitting it. */
+  engageDelay: 0.4,
+  /** Each allied hit deals min..max damage, every gapMin..gapMax seconds (divided by the
+   *  difficulty's rate, so minions lose health faster on Hard). */
+  ambientMin: 2,
+  ambientMax: 6,
+  ambientGapMin: 0.45,
+  ambientGapMax: 1.05,
+} as const;
 
 /** Dasher: walks in, stops to show its lane, then lunges in a straight line. */
 export const DASHER = {

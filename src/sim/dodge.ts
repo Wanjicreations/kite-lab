@@ -73,8 +73,8 @@ function idleCaster(state: SimState): Caster | null {
 }
 
 export function updateDodge(state: SimState): void {
-  state.castTimer -= DT;
-  if (state.castTimer <= 0) {
+  state.modeTimer -= DT;
+  if (state.modeTimer <= 0) {
     const r = nextFloat(state.rng);
     const t = state.time;
     if (t > DODGE.blastAfter && r < DODGE.blastRollBelow) {
@@ -84,7 +84,7 @@ export function updateDodge(state: SimState): void {
       if (c) startCast(state, c, t > DODGE.waveAfter && r > DODGE.waveRollAbove);
     }
     const interval = Math.max(DODGE.minInterval, DODGE.startInterval - t * DODGE.rampPerSecond);
-    state.castTimer = interval / state.difficulty.rate;
+    state.modeTimer = interval / state.difficulty.rate;
   }
 
   for (const c of state.casters) {

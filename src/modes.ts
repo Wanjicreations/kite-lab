@@ -3,7 +3,7 @@
 
 import type { DifficultyKey } from './config';
 
-export type ModeKey = 'kite' | 'dodge';
+export type ModeKey = 'kite' | 'lasthit' | 'dodge';
 
 export interface ModeDef {
   readonly key: ModeKey;
@@ -29,6 +29,17 @@ export const MODES: Readonly<Record<ModeKey, ModeDef>> = {
     attacks: true,
     focusLabel: 'Kite efficiency',
   },
+  lasthit: {
+    key: 'lasthit',
+    name: 'Last-hitting',
+    blurb:
+      'Minion waves walk in and trade blows with an unseen allied wave. Land the killing ' +
+      'blow with your auto to earn the gold. Shots that kill early still help, but only ' +
+      'the last hit pays. The white tick on a health bar marks one shot.',
+    hasHp: false,
+    attacks: true,
+    focusLabel: 'CS',
+  },
   dodge: {
     key: 'dodge',
     name: 'Skillshot dodge',
@@ -42,7 +53,7 @@ export const MODES: Readonly<Record<ModeKey, ModeDef>> = {
 };
 
 /** Modes in menu order. */
-export const MODE_LIST: readonly ModeKey[] = ['kite', 'dodge'];
+export const MODE_LIST: readonly ModeKey[] = ['kite', 'lasthit', 'dodge'];
 
 export const DEFAULT_MODE: ModeKey = 'kite';
 

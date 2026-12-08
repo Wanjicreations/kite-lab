@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coachingTip, dodgeTip } from '../src/coach';
+import { coachingTip, dodgeTip, lastHitTip } from '../src/coach';
 import type { StatsSummary } from '../src/sim';
 
 /** A strong, clean run; each test makes one thing worse. */
@@ -17,6 +17,9 @@ const good = (patch: Partial<StatsSummary> = {}): StatsSummary => ({
   dodgeChances: 0,
   dodged: 0,
   dodgeHits: 0,
+  csPercent: 0,
+  missed: 0,
+  lateShots: 0,
   ...patch,
 });
 
@@ -87,5 +90,25 @@ describe('skillshot-dodge tip', () => {
 
   it('puts an early death first', () => {
     expect(dodgeTip(dodge({ timeSurvived: 20, dodged: 50 }), false).area).toBe('survival');
+  });
+});
+
+describe('last-hitting tip', () => {
+  const lh = (patch: Partial<StatsSummary>) =>
+    good({ kills: 26, missed: 4, csPercent: 87, lateShots: 1, cancels: 0, ...patch });
+
+  it('praises a clean run', () => {
+    expect(lastHitTip(lh({})).area).toBe('none');
+  });
+
+  it('spots late shots first', () => {
+    const tip = lastHitTip(lh({ kills: 16, missed: 14, csPercent: 53, lateShots: 7 }));
+    expect(tip.area).toBe('lasthit');
+    expect(tip.text).toContain('on its way');
+  });
+
+  it('otherwise points at minions left alone', () => {
+    const tip = lastHitTip(lh({ kills: 16, missed: 14, csPercent: 53, lateShots: 1 }));
+    expect(tip.text).toContain('without a shot on the way');
   });
 });

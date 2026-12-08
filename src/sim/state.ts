@@ -1,6 +1,7 @@
 import {
   DIFFICULTIES,
   DODGE,
+  LASTHIT,
   PLAYER,
   SPAWN,
   attackTiming,
@@ -70,8 +71,9 @@ export interface Player {
  * - windup: standing still before a lunge or shot (the telegraph)
  * - dash: lunging (dasher only)
  * - recover: standing still after a lunge (dasher only)
+ * - hold: standing at its spot (last-hitting minions)
  */
-export type EnemyMode = 'move' | 'windup' | 'dash' | 'recover';
+export type EnemyMode = 'move' | 'windup' | 'dash' | 'recover' | 'hold';
 
 export interface Enemy {
   id: number;
@@ -100,6 +102,9 @@ export interface Enemy {
   /** Unit direction of the lunge (fixed when the wind-up starts) or of the aim. */
   aimX: number;
   aimY: number;
+  /** Where a last-hitting minion walks to and stands. */
+  homeX: number;
+  homeY: number;
 }
 
 /** A line skillshot (spitter bolt, or a caster's bolt or wave): flies straight, hits
@@ -181,8 +186,8 @@ export interface SimState {
   casters: Caster[];
   /** Skillshot-dodge ground blasts. */
   blasts: Blast[];
-  /** Skillshot dodge: seconds until the next cast. */
-  castTimer: number;
+  /** Seconds until the next cast (skillshot dodge) or wave (last-hitting). */
+  modeTimer: number;
   /** Seconds until the next spawn attempt. */
   spawnTimer: number;
   nextEnemyId: number;
@@ -232,7 +237,7 @@ export function createState(opts: CreateStateOptions): SimState {
     attack: attackTiming(opts.attackSpeed ?? PLAYER.attackSpeed),
     extraEnemies: opts.extraEnemies ?? false,
     map,
-    playerDamage: PLAYER.damagePerHit,
+    playerDamage: mode === 'lasthit' ? LASTHIT.playerDamage : PLAYER.damagePerHit,
     rng: createRng(opts.seed),
     tick: 0,
     time: 0,
@@ -258,7 +263,7 @@ export function createState(opts: CreateStateOptions): SimState {
     bolts: [],
     casters: mode === 'dodge' ? createCasters(map) : [],
     blasts: [],
-    castTimer: DODGE.firstCast,
+    modeTimer: mode === 'lasthit' ? LASTHIT.firstWave : DODGE.firstCast,
     spawnTimer: SPAWN.firstDelay,
     nextEnemyId: 1,
     score: 0,
