@@ -1,6 +1,7 @@
 // Boot: wires the fixed-step loop, input, simulation, renderer and DOM overlays.
 
 import './style.css';
+import { SoundPlayer } from './audio/audio';
 import { CLICK, DT } from './config';
 import { startLoop } from './core/loop';
 import { Input, type InputOptions } from './core/input';
@@ -25,6 +26,7 @@ const view = new Viewport(canvas, map.world.w, map.world.h);
 const renderer = new Renderer(canvas, view, map);
 const fx = new FxSystem();
 const debug = new DebugOverlay();
+const audio = new SoundPlayer();
 
 let state: SimState | null = null;
 let paused = false;
@@ -66,6 +68,7 @@ function applySettings(next: Settings): void {
   saveSettings(settings);
   inputOptions.keys = settings.keys;
   inputOptions.leftClickAttackMove = settings.leftClickAttackMove;
+  audio.setVolume(settings.volume, settings.muted);
   menu.update(settings);
 }
 
@@ -79,6 +82,7 @@ const menu = new Menu(
   (difficulty) => applySettings({ ...settings, difficulty }),
 );
 menu.update(settings);
+audio.setVolume(settings.volume, settings.muted);
 const pauseUi = new PauseOverlay(
   () => setPaused(false),
   () => {
@@ -167,6 +171,7 @@ const loop = startLoop(DT, {
     const s = state;
     if (s) {
       fx.consume(s.events, s.eventCount);
+      audio.consume(s.events, s.eventCount);
       clearEvents(s);
       if (s.status !== 'running' && !endHandled) endRun(s);
     }
@@ -219,6 +224,7 @@ if (import.meta.env.DEV) {
       renderer,
       fx,
       renderOpts,
+      audio,
     },
   });
 }

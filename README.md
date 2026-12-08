@@ -51,6 +51,10 @@ the range toggle (R, Esc, Space and F3 are reserved; picking a key that's alread
 swaps the two), turn on left-click attack-move, choose whether the range circle starts
 on, pick the difficulty and set the volume. Everything is saved in your browser.
 
+Sounds are short and synthesized in the browser with the Web Audio API (no audio
+files): shot fired, hit, kill, cancelled auto and taking damage. Sound starts after your
+first click or key press, as browsers require.
+
 ### How attacks work
 
 An attack has a short **wind-up** (the gold arc around you, 22% of the attack interval)
