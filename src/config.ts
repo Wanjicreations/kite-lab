@@ -91,6 +91,22 @@ export const SPAWN = {
   tankRollAbove: 0.83,
 } as const;
 
+/** Rebindable keys, stored as lower-case `KeyboardEvent.key` values. */
+export interface KeyBindings {
+  attackMove: string;
+  stop: string;
+  toggleRange: string;
+}
+
+export const DEFAULT_KEYS: Readonly<KeyBindings> = {
+  attackMove: 'a',
+  stop: 's',
+  toggleRange: 'c',
+};
+
+/** Seconds each click / damage / score effect stays on screen. */
+export const FX_LIFETIME = 0.8;
+
 export type DifficultyKey = 'easy' | 'normal' | 'hard';
 
 export interface Difficulty {

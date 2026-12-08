@@ -4,9 +4,78 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Kite Lab — ADC Trainer</title>
+    <meta
+      name="description"
+      content="A browser aim and kiting trainer for MOBA marksman players: right-click to move and attack, and practise moving between auto-attacks without cancelling them."
+    />
   </head>
   <body>
     <canvas id="game"></canvas>
+
+    <div id="menu" class="overlay">
+      <div class="panel">
+        <h1>Kite <span>Lab</span></h1>
+        <p class="sub">
+          An ADC kiting trainer. Enemies chase you. Auto-attack them, then move between autos so
+          they never reach you. Survive 60 seconds and score as high as you can.
+        </p>
+        <div class="keys">
+          <kbd>Right-click</kbd>
+          <div>Move (hold to keep moving) / click an enemy to attack it</div>
+          <span><kbd data-key="attackMove">A</kbd> + <kbd>Left-click</kbd></span>
+          <div>Attack-move (attacks the in-range enemy nearest your cursor)</div>
+          <kbd data-key="stop">S</kbd>
+          <div>Stop</div>
+          <kbd data-key="toggleRange">C</kbd>
+          <div>Toggle attack-range circle</div>
+          <kbd>Esc</kbd>
+          <div>Pause</div>
+        </div>
+        <div class="tip">
+          Moving during the wind-up (the gold arc) <b>cancels</b> your auto. Let the shot fire,
+          <i>then</i> move.
+        </div>
+        <div class="opts">
+          <label
+            ><input type="checkbox" id="optLcam" /> Left-click = attack-move (no need to press
+            <span data-key-label="attackMove">A</span>)</label
+          >
+          <label><input type="checkbox" id="optRange" checked /> Show attack range</label>
+          <label
+            >Difficulty
+            <select id="optDiff">
+              <option value="easy">Easy</option>
+              <option value="normal" selected>Normal</option>
+              <option value="hard">Hard</option>
+            </select>
+          </label>
+        </div>
+        <div class="row"><button id="startBtn">Start (60s)</button></div>
+      </div>
+    </div>
+
+    <div id="pause" class="overlay hidden">
+      <div class="panel center">
+        <h1>Paused</h1>
+        <p class="sub">Press Esc or click Resume.</p>
+        <div class="row center">
+          <button id="resumeBtn">Resume</button>
+          <button class="secondary" id="quitBtn">Quit to menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="over" class="overlay hidden">
+      <div class="panel">
+        <h1 id="overTitle">Run complete</h1>
+        <div class="stats" id="statsBox"></div>
+        <div class="row">
+          <button id="againBtn">Play again (R)</button>
+          <button class="secondary" id="menuBtn">Menu</button>
+        </div>
+      </div>
+    </div>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
