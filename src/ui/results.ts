@@ -60,8 +60,9 @@ export class ResultsOverlay {
         : 'You got caught'
       : `${mode.name}: time!`;
     const classic = r.mode === 'kite' && !r.extraEnemies ? ' · classic enemies' : '';
+    const speed = mode.attacks ? ` · ${attackSpeedLabel(r.attackSpeed)} attacks` : '';
     this.box.innerHTML =
-      `<div class="stat big"><b>${r.score}</b><span>${isBest ? 'NEW BEST' : `Best: ${r.previousBest}`} · ${mode.name} · ${r.difficulty} · ${r.map.name} · ${attackSpeedLabel(r.attackSpeed)} attacks${classic}</span></div>` +
+      `<div class="stat big"><b>${r.score}</b><span>${isBest ? 'NEW BEST' : `Best: ${r.previousBest}`} · ${mode.name} · ${r.difficulty} · ${r.map.name}${speed}${classic}</span></div>` +
       resultTiles(r.mode, s)
         .map((t) => tile(t.value, t.label, t.hint))
         .join('');
