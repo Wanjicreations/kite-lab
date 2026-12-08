@@ -1,0 +1,139 @@
+import { DIFFICULTIES, PLAYER, SPAWN, type Difficulty, type DifficultyKey } from '../config';
+import type { EnemyKind } from '../config';
+import { createRng, type Rng } from '../core/rng';
+import { ARENA } from '../maps/arena';
+import type { MapDef } from '../maps/types';
+import { createStats, type Stats } from './stats';
+import type { SimEvent } from './events';
+
+export interface Player {
+  x: number;
+  y: number;
+  /** Position at the start of the last tick, for render interpolation. */
+  prevX: number;
+  prevY: number;
+  hp: number;
+  target: Enemy | null;
+  hasDest: boolean;
+  destX: number;
+  destY: number;
+  /** Walking with attack-move: acquire the first enemy that comes into range. */
+  attackMove: boolean;
+  /** Ticks until the next auto may start. Set to the full interval when a wind-up starts. */
+  cooldownTicks: number;
+  /** Ticks left in the current wind-up; 0 when not winding up. */
+  windupTicks: number;
+  /** Radians, for drawing the facing line. */
+  facing: number;
+  /** Seconds left on the red hurt flash. */
+  hurt: number;
+}
+
+export interface Enemy {
+  id: number;
+  kind: EnemyKind;
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  hp: number;
+  maxHp: number;
+  radius: number;
+  speed: number;
+  damage: number;
+  score: number;
+  contactCooldownTicks: number;
+  /** Seconds left on the white hit flash. */
+  flash: number;
+  /** Seconds since spawn (drives the pop-in). */
+  age: number;
+  dead: boolean;
+}
+
+export interface Projectile {
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  target: Enemy;
+  done: boolean;
+}
+
+export type RunStatus = 'running' | 'won' | 'lost';
+
+export interface SimState {
+  readonly seed: number;
+  readonly difficultyKey: DifficultyKey;
+  readonly difficulty: Difficulty;
+  readonly map: MapDef;
+  rng: Rng;
+  tick: number;
+  /** tick / TICK_HZ, kept for readability. */
+  time: number;
+  status: RunStatus;
+  player: Player;
+  enemies: Enemy[];
+  projectiles: Projectile[];
+  /** Seconds until the next spawn attempt. */
+  spawnTimer: number;
+  nextEnemyId: number;
+  score: number;
+  /** Score added at the end for surviving (0 until then). */
+  survivalBonus: number;
+  stats: Stats;
+  /** Right mouse held: the move destination follows the cursor. */
+  holdMove: boolean;
+  cursorX: number;
+  cursorY: number;
+  /** Events produced by the sim since the consumer last cleared this array. */
+  events: SimEvent[];
+}
+
+export interface CreateStateOptions {
+  seed: number;
+  difficulty?: DifficultyKey;
+  map?: MapDef;
+}
+
+export function createState(opts: CreateStateOptions): SimState {
+  const map = opts.map ?? ARENA;
+  const difficultyKey = opts.difficulty ?? 'normal';
+  const { x, y } = map.playerStart;
+  return {
+    seed: opts.seed,
+    difficultyKey,
+    difficulty: DIFFICULTIES[difficultyKey],
+    map,
+    rng: createRng(opts.seed),
+    tick: 0,
+    time: 0,
+    status: 'running',
+    player: {
+      x,
+      y,
+      prevX: x,
+      prevY: y,
+      hp: PLAYER.maxHp,
+      target: null,
+      hasDest: false,
+      destX: x,
+      destY: y,
+      attackMove: false,
+      cooldownTicks: 0,
+      windupTicks: 0,
+      facing: 0,
+      hurt: 0,
+    },
+    enemies: [],
+    projectiles: [],
+    spawnTimer: SPAWN.firstDelay,
+    nextEnemyId: 1,
+    score: 0,
+    survivalBonus: 0,
+    stats: createStats(),
+    holdMove: false,
+    cursorX: x,
+    cursorY: y,
+    events: [],
+  };
+}

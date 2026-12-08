@@ -1,0 +1,67 @@
+import { ATTACK_INTERVAL, RUN, TICK_HZ } from '../config';
+
+/** Raw counters, updated by the sim as the run plays. */
+export interface Stats {
+  kills: number;
+  /** Right-clicks that landed on an enemy. */
+  clean: number;
+  /** Ground right-clicks within the near-miss radius of an enemy. */
+  nearMiss: number;
+  shots: number;
+  hits: number;
+  cancels: number;
+  damageTaken: number;
+  /** Ticks after a shot fired while the attack timer was still running. */
+  betweenAutoTicks: number;
+  /** Of those, ticks the player was moving. */
+  betweenAutoMovingTicks: number;
+  /** Right-clicks, attack-moves and stops. */
+  actions: number;
+}
+
+export function createStats(): Stats {
+  return {
+    kills: 0,
+    clean: 0,
+    nearMiss: 0,
+    shots: 0,
+    hits: 0,
+    cancels: 0,
+    damageTaken: 0,
+    betweenAutoTicks: 0,
+    betweenAutoMovingTicks: 0,
+    actions: 0,
+  };
+}
+
+/** Results-screen numbers. Percentages are whole numbers, rounded like the prototype. */
+export interface StatsSummary {
+  /** Seconds survived, capped at the run length. */
+  timeSurvived: number;
+  kills: number;
+  /** Clean enemy right-clicks / (clean + near-misses), %. */
+  accuracy: number;
+  /** Share of between-autos time spent moving, %. */
+  kiteEfficiency: number;
+  /** shots × attack interval / time survived, % (capped at 100). */
+  uptime: number;
+  cancels: number;
+  damageTaken: number;
+  apm: number;
+}
+
+export const pct = (a: number, b: number): number => (b > 0 ? Math.round((a / b) * 100) : 0);
+
+export function summarize(stats: Stats, tick: number): StatsSummary {
+  const t = Math.min(tick / TICK_HZ, RUN.duration);
+  return {
+    timeSurvived: t,
+    kills: stats.kills,
+    accuracy: pct(stats.clean, stats.clean + stats.nearMiss),
+    kiteEfficiency: pct(stats.betweenAutoMovingTicks, stats.betweenAutoTicks),
+    uptime: Math.min(100, pct(stats.shots * ATTACK_INTERVAL, t)),
+    cancels: stats.cancels,
+    damageTaken: stats.damageTaken,
+    apm: t > 0 ? Math.round(stats.actions / (t / 60)) : 0,
+  };
+}
