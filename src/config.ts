@@ -27,7 +27,6 @@ export const PLAYER = {
 export const ATTACK_INTERVAL_TICKS = Math.round(TICK_HZ / PLAYER.attackSpeed);
 export const WINDUP_TICKS = Math.round(ATTACK_INTERVAL_TICKS * PLAYER.windupFraction);
 export const ATTACK_INTERVAL = ATTACK_INTERVAL_TICKS / TICK_HZ;
-export const WINDUP = WINDUP_TICKS / TICK_HZ;
 
 export const RUN = {
   duration: 60,

@@ -3,9 +3,6 @@ export interface Pos {
   y: number;
 }
 
-export const dist = (ax: number, ay: number, bx: number, by: number): number =>
-  Math.hypot(ax - bx, ay - by);
-
 export const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
 /**

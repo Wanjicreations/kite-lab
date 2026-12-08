@@ -4,6 +4,9 @@
   "version": "0.1.0",
   "description": "A browser aim and kiting trainer for MOBA marksman players.",
   "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
