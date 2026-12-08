@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { HISTORY_LIMIT, addRun, sanitizeHistory, trendOf, type RunRecord } from '../src/history';
+
+const run = (score: number, kite = 50): RunRecord => ({
+  at: 1,
+  score,
+  survived: true,
+  timeSurvived: 60,
+  kills: 10,
+  accuracy: 80,
+  kiteEfficiency: kite,
+  uptime: 70,
+  cancels: 1,
+  damageTaken: 24,
+  apm: 90,
+});
+
+describe('run history', () => {
+  it('keeps the newest 20 runs per difficulty, separately', () => {
+    let h = {};
+    for (let i = 1; i <= 25; i++) h = addRun(h, 'hard', run(i));
+    h = addRun(h, 'easy', run(999));
+    const hard = sanitizeHistory(h).hard ?? [];
+    expect(hard.length).toBe(HISTORY_LIMIT);
+    expect(hard[0].score).toBe(6);
+    expect(hard[HISTORY_LIMIT - 1].score).toBe(25);
+    expect(sanitizeHistory(h).easy?.map((r) => r.score)).toEqual([999]);
+  });
+
+  it('does not mutate the previous history', () => {
+    const h0 = addRun({}, 'normal', run(1));
+    addRun(h0, 'normal', run(2));
+    expect(h0.normal?.length).toBe(1);
+  });
+
+  it('trend: current value against the average of earlier runs', () => {
+    expect(trendOf([])).toBeNull();
+    expect(trendOf([40])).toEqual({ current: 40, previousAverage: null });
+    expect(trendOf([40, 60, 80])).toEqual({ current: 80, previousAverage: 50 });
+  });
+
+  it('drops malformed stored data', () => {
+    expect(sanitizeHistory(null)).toEqual({});
+    expect(sanitizeHistory({ normal: 'x', bogus: [run(1)] })).toEqual({});
+    const bad = { ...run(5), score: 'lots' };
+    const h = sanitizeHistory({ normal: [run(1), bad, null, run(2)] });
+    expect(h.normal?.map((r) => r.score)).toEqual([1, 2]);
+  });
+});

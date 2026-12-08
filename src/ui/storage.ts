@@ -2,6 +2,7 @@
 // every access is guarded and falls back to defaults.
 
 import type { DifficultyKey } from '../config';
+import { sanitizeHistory, type History } from '../history';
 import { sanitizeSettings, type Settings } from '../settings';
 
 const BEST_KEY = 'kitelab_best';
@@ -32,3 +33,8 @@ const SETTINGS_KEY = 'kitelab_settings';
 
 export const loadSettings = (): Settings => sanitizeSettings(loadJson<unknown>(SETTINGS_KEY, null));
 export const saveSettings = (s: Settings): void => saveJson(SETTINGS_KEY, s);
+
+const HISTORY_KEY = 'kitelab_history';
+
+export const loadHistory = (): History => sanitizeHistory(loadJson<unknown>(HISTORY_KEY, null));
+export const saveHistory = (h: History): void => saveJson(HISTORY_KEY, h);

@@ -1,6 +1,8 @@
 import type { DifficultyKey } from '../config';
+import type { RunRecord } from '../history';
 import type { StatsSummary } from '../sim';
 import { byId, setVisible } from './dom';
+import { trendTile } from './trend';
 
 export interface RunResult {
   survived: boolean;
@@ -9,7 +11,12 @@ export interface RunResult {
   summary: StatsSummary;
   /** Best score for this difficulty before this run. */
   previousBest: number;
+  /** Recent runs on this difficulty, oldest first, ending with this one. */
+  history: readonly RunRecord[];
 }
+
+const fmtInt = (v: number): string => Math.round(v).toLocaleString('en-US');
+const signed = (d: number, unit: string): string => `${d > 0 ? '+' : ''}${fmtInt(d)}${unit}`;
 
 function tile(value: string | number, label: string, hint?: string): string {
   return `<div class="stat"><b>${value}</b><span>${label}</span>${hint ? `<small>${hint}</small>` : ''}</div>`;
@@ -19,6 +26,7 @@ export class ResultsOverlay {
   private readonly root = byId('over');
   private readonly title = byId('overTitle');
   private readonly box = byId('statsBox');
+  private readonly trends = byId('trendBox');
 
   constructor(onAgain: () => void, onMenu: () => void) {
     byId('againBtn', HTMLButtonElement).addEventListener('click', onAgain);
@@ -39,7 +47,35 @@ export class ResultsOverlay {
       tile(s.cancels, 'Cancelled autos', 'Moved during wind-up') +
       tile(s.damageTaken, 'Damage taken') +
       tile(s.apm, 'APM');
+    this.showTrends(r);
     setVisible(this.root, true);
+  }
+
+  private showTrends(r: RunResult): void {
+    const runs = r.history;
+    const heading = document.createElement('h2');
+    heading.textContent =
+      runs.length > 1
+        ? `Your last ${runs.length} runs on ${r.difficulty}`
+        : `Progress on ${r.difficulty}`;
+    const grid = document.createElement('div');
+    grid.className = 'stats';
+    grid.append(
+      trendTile({
+        label: 'Score',
+        values: runs.map((x) => x.score),
+        format: fmtInt,
+        formatDelta: (d) => signed(d, ''),
+      }),
+      trendTile({
+        label: 'Kite efficiency',
+        values: runs.map((x) => x.kiteEfficiency),
+        format: (v) => `${fmtInt(v)}%`,
+        formatDelta: (d) => signed(d, ' pts'),
+        yMax: 100,
+      }),
+    );
+    this.trends.replaceChildren(heading, grid);
   }
 
   hide(): void {

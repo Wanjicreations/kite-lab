@@ -17,7 +17,15 @@ import { Menu } from './ui/menu';
 import { PauseOverlay } from './ui/pause';
 import { ResultsOverlay } from './ui/results';
 import { SettingsPanel } from './ui/settings-panel';
-import { loadBest, loadSettings, saveBest, saveSettings } from './ui/storage';
+import {
+  loadBest,
+  loadHistory,
+  loadSettings,
+  saveBest,
+  saveHistory,
+  saveSettings,
+} from './ui/storage';
+import { addRun, makeRecord } from './history';
 import type { Settings } from './settings';
 
 const map = ARENA;
@@ -136,12 +144,21 @@ function endRun(s: SimState): void {
     best[s.difficultyKey] = s.score;
     saveBest(best);
   }
+  const survived = s.status === 'won';
+  const summary = summarize(s.stats, s.tick);
+  const history = addRun(
+    loadHistory(),
+    s.difficultyKey,
+    makeRecord(Date.now(), s.score, survived, summary),
+  );
+  saveHistory(history);
   results.show({
-    survived: s.status === 'won',
+    survived,
     score: s.score,
     difficulty: s.difficultyKey,
-    summary: summarize(s.stats, s.tick),
+    summary,
     previousBest,
+    history: history[s.difficultyKey] ?? [],
   });
 }
 

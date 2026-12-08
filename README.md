@@ -88,6 +88,11 @@ Difficulty changes enemy speed, spawn rate and the maximum number of enemies ali
 The aim is high kite efficiency **and** high uptime with few cancels: move between
 attacks, but be back in range and standing still when the timer is ready.
 
+Below the stats, the results screen shows your **last runs on that difficulty** (the
+newest 20 are kept per difficulty, in your browser): a small trend line for score and
+for kite efficiency, this run's change against your average, and each run's value on
+hover.
+
 ## Project layout
 
 ```
