@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kite Lab — ADC Trainer</title>
+<meta name="claude:search" content="A browser aim-and-kiting trainer for MOBA marksman players. You right-click to move and attack chasing enemies in a dark top-down arena with pillars, practicing moving between auto-attacks without cancelling them. A 60-second survival run ends with stats for click accuracy, kite efficiency, attack uptime and APM. Similar to an aim trainer like Aim Lab, but for ADC orb-walking.">
+<style>
+html,body{margin:0;height:100%;background:#0b0f14;color:#e6edf3;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none}
+canvas{display:block;width:100vw;height:100vh;cursor:default}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,12,.8);z-index:5}
+.panel{background:#121821;border:1px solid #243041;border-radius:14px;padding:26px 30px;max-width:540px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.5);max-height:92vh;overflow:auto}
+h1{margin:0 0 4px;font-size:28px;letter-spacing:.5px}
+h1 span{color:#c89b3c}
+.sub{color:#8b98a9;margin:0 0 18px;font-size:14px;line-height:1.45}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:14px;margin:0 0 16px;align-items:center}
+kbd{background:#1d2633;border:1px solid #2f3d50;border-bottom-width:2px;border-radius:5px;padding:1px 7px;font-family:inherit;font-size:12px;white-space:nowrap}
+button{background:#c89b3c;color:#111;border:0;border-radius:8px;padding:11px 22px;font-weight:700;font-size:15px;cursor:pointer}
+button:hover{filter:brightness(1.08)}
+button.secondary{background:#1d2633;color:#e6edf3;border:1px solid #2f3d50}
+.opts{background:#0e141c;border:1px solid #223042;border-radius:10px;padding:10px 14px;margin:0 0 18px}
+label{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0;color:#c2ccd8}
+select{background:#1d2633;color:#e6edf3;border:1px solid #2f3d50;border-radius:6px;padding:4px 8px;font-size:14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 18px}
+.stat{background:#0e141c;border:1px solid #223042;border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:12px;color:#8b98a9}
+.stat small{display:block;font-size:11px;color:#6b7a8c;margin-top:2px}
+.big{grid-column:1/-1;text-align:center}
+.big b{font-size:36px;color:#c89b3c}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.hidden{display:none}
+.tip{font-size:13px;color:#9fb0c3;background:#0e141c;border-left:3px solid #c89b3c;padding:8px 12px;border-radius:6px;margin:0 0 16px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="menu" class="overlay">
+  <div class="panel">
+    <h1>Kite <span>Lab</span></h1>
+    <p class="sub">An ADC kiting trainer. Enemies chase you. Auto-attack them, then move between autos so they never reach you. Survive 60 seconds and score as high as you can.</p>
+    <div class="keys">
+      <kbd>Right-click</kbd><div>Move (hold to keep moving) / click an enemy to attack it</div>
+      <kbd>A</kbd> + <kbd>Left-click</kbd><div>Attack-move (attacks the in-range enemy nearest your cursor)</div>
+      <kbd>S</kbd><div>Stop</div>
+      <kbd>C</kbd><div>Toggle attack-range circle</div>
+      <kbd>Esc</kbd><div>Pause</div>
+    </div>
+    <div class="tip">Moving during the wind-up (the gold arc) <b>cancels</b> your auto. Let the shot fire, <i>then</i> move.</div>
+    <div class="opts">
+      <label><input type="checkbox" id="optLcam"> Left-click = attack-move (no need to press A)</label>
+      <label><input type="checkbox" id="optRange" checked> Show attack range</label>
+      <label>Difficulty
+        <select id="optDiff">
+          <option value="easy">Easy</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Hard</option>
+        </select>
+      </label>
+    </div>
+    <div class="row"><button id="startBtn">Start (60s)</button></div>
+  </div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <div class="panel" style="text-align:center">
+    <h1>Paused</h1>
+    <p class="sub">Press Esc or click Resume.</p>
+    <div class="row" style="justify-content:center"><button id="resumeBtn">Resume</button><button class="secondary" id="quitBtn">Quit to menu</button></div>
+  </div>
+</div>
+
+<div id="over" class="overlay hidden">
+  <div class="panel">
+    <h1 id="overTitle">Run complete</h1>
+    <div class="stats" id="statsBox"></div>
+    <div class="row"><button id="againBtn">Play again (R)</button><button class="secondary" id="menuBtn">Menu</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+// ---------- World & config ----------
+const W = 1600, H = 900;
+const ARENA = { x: 60, y: 60, w: W - 120, h: H - 120 };
+const PILLARS = [
+  { x: 520, y: 300, r: 55 }, { x: 1080, y: 600, r: 55 },
+  { x: 1110, y: 270, r: 40 }, { x: 490, y: 640, r: 40 }
+];
+const CFG = {
+  duration: 60, pSpeed: 195, pRadius: 16, range: 260,
+  attackSpeed: 0.9, windupFrac: 0.22, projSpeed: 950, maxHp: 100
+};
+const INTERVAL = 1 / CFG.attackSpeed;
+const WINDUP = INTERVAL * CFG.windupFrac;
+const TYPES = {
+  grunt:  { hp: 3, r: 18, spd: 105, dmg: 12, val: 100, col: "#d9534f" },
+  runner: { hp: 2, r: 14, spd: 150, dmg: 8,  val: 150, col: "#f0883e" },
+  tank:   { hp: 6, r: 26, spd: 78,  dmg: 20, val: 250, col: "#a371f7" }
+};
+const DIFFS = {
+  easy:   { spd: 0.8,  rate: 0.75, cap: 9 },
+  normal: { spd: 1.0,  rate: 1.0,  cap: 13 },
+  hard:   { spd: 1.18, rate: 1.3,  cap: 17 }
+};
+const OPT = { lcam: false, range: true, diff: "normal" };
+
+// ---------- Canvas ----------
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+let scale = 1, ox = 0, oy = 0, dpr = 1;
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(innerWidth * dpr);
+  cv.height = Math.round(innerHeight * dpr);
+  scale = Math.min(cv.width / W, cv.height / H);
+  ox = (cv.width - W * scale) / 2;
+  oy = (cv.height - H * scale) / 2;
+}
+addEventListener("resize", resize);
+resize();
+function toWorld(e) {
+  return { x: (e.clientX * dpr - ox) / scale, y: (e.clientY * dpr - oy) / scale };
+}
+
+// ---------- Helpers ----------
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function resolveWorld(o, r) {
+  for (const pl of PILLARS) {
+    const dx = o.x - pl.x, dy = o.y - pl.y, d = Math.hypot(dx, dy), min = pl.r + r;
+    if (d < min && d > 0.0001) { o.x = pl.x + dx / d * min; o.y = pl.y + dy / d * min; }
+  }
+  o.x = clamp(o.x, ARENA.x + r, ARENA.x + ARENA.w - r);
+  o.y = clamp(o.y, ARENA.y + r, ARENA.y + ARENA.h - r);
+}
+
+// ---------- State ----------
+let S = null;
+const mouse = { x: W / 2, y: H / 2 };
+let armed = false, rightHeld = false;
+
+function newGame() {
+  S = {
+    t: 0, running: true, paused: false, ended: false, diff: DIFFS[OPT.diff],
+    p: { x: W / 2, y: H / 2, tx: null, ty: null, hp: CFG.maxHp, target: null, am: false,
+         cd: 0, wind: 0, facing: 0, hurt: 0 },
+    enemies: [], proj: [], fx: [], spawnT: 0.6, score: 0,
+    st: { kills: 0, clean: 0, nearMiss: 0, shots: 0, hits: 0, cancels: 0,
+          dmgTaken: 0, cdTime: 0, cdMoving: 0, actions: 0 }
+  };
+}
+
+// ---------- Commands ----------
+function enemyAt(pt, tol) {
+  let best = null, bd = Infinity;
+  for (const e of S.enemies) {
+    if (e.dead) continue;
+    const d = dist(pt, e);
+    if (d <= e.r + tol && d < bd) { best = e; bd = d; }
+  }
+  return best;
+}
+function cancelWindup() {
+  if (S.p.wind > 0) { S.p.wind = 0; S.p.cd = 0; S.st.cancels++; addFx("cancel", S.p.x, S.p.y - 30); }
+}
+function issueMove(x, y, attackMove) {
+  const p = S.p;
+  cancelWindup();
+  p.tx = clamp(x, ARENA.x, ARENA.x + ARENA.w); p.ty = clamp(y, ARENA.y, ARENA.y + ARENA.h);
+  p.target = null; p.am = !!attackMove;
+}
+function issueAttack(e) {
+  const p = S.p;
+  if (p.target !== e) cancelWindup();
+  p.target = e; p.tx = null; p.am = false;
+}
+function rightClick(m) {
+  S.st.actions++;
+  const e = enemyAt(m, 4);
+  if (e) {
+    S.st.clean++; issueAttack(e); addFx("atk", e.x, e.y); rightHeld = false;
+  } else {
+    if (enemyAt(m, 34)) { S.st.nearMiss++; addFx("miss", m.x, m.y); }
+    issueMove(m.x, m.y, false); addFx("move", m.x, m.y); rightHeld = true;
+  }
+}
+function attackMove(m) {
+  S.st.actions++;
+  const p = S.p;
+  let best = null, bd = Infinity;
+  for (const e of S.enemies) {
+    if (e.dead || dist(p, e) > CFG.range + e.r) continue;
+    const d = dist(m, e);
+    if (d < bd) { bd = d; best = e; }
+  }
+  if (best) { issueAttack(best); addFx("atk", best.x, best.y); }
+  else { issueMove(m.x, m.y, true); addFx("amove", m.x, m.y); }
+}
+function stopCmd() {
+  S.st.actions++; cancelWindup();
+  S.p.tx = null; S.p.target = null; S.p.am = false; rightHeld = false;
+}
+
+// ---------- FX ----------
+function addFx(kind, x, y) { S.fx.push({ kind, x, y, t: 0 }); }
+
+// ---------- Spawning ----------
+function spawn() {
+  const alive = S.enemies.filter(e => !e.dead).length;
+  if (alive >= S.diff.cap) return;
+  const r = Math.random();
+  let type = "grunt";
+  if (S.t > 12 && r < 0.3) type = "runner";
+  if (S.t > 28 && r > 0.83) type = "tank";
+  const T = TYPES[type];
+  let x, y, tries = 0;
+  do {
+    const side = Math.floor(Math.random() * 4), m = 30;
+    if (side === 0) { x = ARENA.x + m; y = ARENA.y + Math.random() * ARENA.h; }
+    else if (side === 1) { x = ARENA.x + ARENA.w - m; y = ARENA.y + Math.random() * ARENA.h; }
+    else if (side === 2) { x = ARENA.x + Math.random() * ARENA.w; y = ARENA.y + m; }
+    else { x = ARENA.x + Math.random() * ARENA.w; y = ARENA.y + ARENA.h - m; }
+  } while (Math.hypot(x - S.p.x, y - S.p.y) < 420 && ++tries < 25);
+  const e = { x, y, type, hp: T.hp, maxHp: T.hp, r: T.r, spd: T.spd * S.diff.spd,
+              dmg: T.dmg, val: T.val, col: T.col, hitCd: 0, dead: false, flash: 0, spawnT: 0 };
+  resolveWorld(e, e.r);
+  S.enemies.push(e);
+}
+
+// ---------- Update ----------
+function moveToward(o, x, y, spd, dt) {
+  const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy);
+  if (d < 0.001) return 0;
+  const step = Math.min(d, spd * dt);
+  o.x += dx / d * step; o.y += dy / d * step;
+  return d;
+}
+function update(dt) {
+  const p = S.p, st = S.st;
+  S.t += dt;
+  if (p.cd > 0) p.cd = Math.max(0, p.cd - dt);
+  if (p.hurt > 0) p.hurt -= dt;
+  if (p.target && p.target.dead) p.target = null;
+  if (rightHeld && !p.target) { p.tx = clamp(mouse.x, ARENA.x, ARENA.x + ARENA.w); p.ty = clamp(mouse.y, ARENA.y, ARENA.y + ARENA.h); }
+
+  // attack-move auto-acquire while walking
+  if (p.am && !p.target) {
+    let best = null, bd = Infinity;
+    for (const e of S.enemies) {
+      if (e.dead) continue;
+      const d = dist(p, e);
+      if (d <= CFG.range + e.r && d < bd) { bd = d; best = e; }
+    }
+    if (best) { p.target = best; p.tx = null; p.am = false; }
+  }
+
+  let moving = false;
+  if (p.wind > 0) {
+    if (p.target) p.facing = Math.atan2(p.target.y - p.y, p.target.x - p.x);
+    p.wind -= dt;
+    if (p.wind <= 0) {
+      p.wind = 0;
+      if (p.target) { S.proj.push({ x: p.x, y: p.y, t: p.target }); st.shots++; }
+    }
+  } else if (p.target) {
+    const t = p.target, d = dist(p, t);
+    if (d <= CFG.range + t.r) {
+      if (p.cd <= 0) { p.wind = WINDUP; p.cd = INTERVAL; p.facing = Math.atan2(t.y - p.y, t.x - p.x); }
+    } else {
+      p.facing = Math.atan2(t.y - p.y, t.x - p.x);
+      moveToward(p, t.x, t.y, CFG.pSpeed, dt); moving = true;
+    }
+  } else if (p.tx !== null) {
+    const d = Math.hypot(p.tx - p.x, p.ty - p.y);
+    if (d > 2) { p.facing = Math.atan2(p.ty - p.y, p.tx - p.x); moveToward(p, p.tx, p.ty, CFG.pSpeed, dt); moving = true; }
+    else if (!rightHeld) { p.tx = null; p.am = false; }
+  }
+  resolveWorld(p, CFG.pRadius);
+  if (p.cd > 0 && p.wind <= 0 && st.shots > 0) { st.cdTime += dt; if (moving) st.cdMoving += dt; }
+
+  // spawning
+  S.spawnT -= dt;
+  if (S.spawnT <= 0) {
+    spawn();
+    S.spawnT = Math.max(0.5, 1.7 - S.t * 0.019) / S.diff.rate;
+  }
+
+  // enemies
+  for (const e of S.enemies) {
+    if (e.dead) continue;
+    e.spawnT += dt;
+    if (e.flash > 0) e.flash -= dt;
+    if (e.hitCd > 0) e.hitCd -= dt;
+    const d = dist(e, p);
+    if (d > e.r + CFG.pRadius - 2) moveToward(e, p.x, p.y, e.spd, dt);
+    for (const o of S.enemies) {
+      if (o === e || o.dead) continue;
+      const dx = e.x - o.x, dy = e.y - o.y, dd = Math.hypot(dx, dy), min = e.r + o.r;
+      if (dd < min && dd > 0.001) { const push = (min - dd) * 0.5; e.x += dx / dd * push; e.y += dy / dd * push; }
+    }
+    resolveWorld(e, e.r);
+    if (dist(e, p) <= e.r + CFG.pRadius + 2 && e.hitCd <= 0) {
+      e.hitCd = 0.8; p.hp -= e.dmg; st.dmgTaken += e.dmg; p.hurt = 0.18;
+      addFx("dmg", p.x, p.y - 26).val = e.dmg;
+    }
+  }
+
+  // projectiles
+  for (const pr of S.proj) {
+    if (pr.done) continue;
+    const t = pr.t;
+    if (t.dead) { pr.done = true; continue; }
+    const d = moveToward(pr, t.x, t.y, CFG.projSpeed, dt);
+    if (d <= CFG.projSpeed * dt + t.r * 0.5) {
+      pr.done = true; st.hits++; t.hp--; t.flash = 0.1;
+      if (t.hp <= 0) {
+        t.dead = true; st.kills++; S.score += t.val; addFx("kill", t.x, t.y).val = t.val;
+      }
+    }
+  }
+  S.proj = S.proj.filter(p2 => !p2.done);
+  S.enemies = S.enemies.filter(e => !e.dead);
+  for (const f of S.fx) f.t += dt;
+  S.fx = S.fx.filter(f => f.t < 0.8);
+
+  if (p.hp <= 0) { p.hp = 0; endGame(false); }
+  else if (S.t >= CFG.duration) endGame(true);
+}
+
+// ---------- Render ----------
+function render() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#06090d";
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(scale, 0, 0, scale, ox, oy);
+
+  // floor
+  ctx.fillStyle = "#16202b";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#1c2a24";
+  ctx.fillRect(ARENA.x, ARENA.y, ARENA.w, ARENA.h);
+  ctx.strokeStyle = "rgba(255,255,255,0.035)"; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = ARENA.x; x <= ARENA.x + ARENA.w; x += 60) { ctx.moveTo(x, ARENA.y); ctx.lineTo(x, ARENA.y + ARENA.h); }
+  for (let y = ARENA.y; y <= ARENA.y + ARENA.h; y += 60) { ctx.moveTo(ARENA.x, y); ctx.lineTo(ARENA.x + ARENA.w, y); }
+  ctx.stroke();
+  ctx.strokeStyle = "#3a4d44"; ctx.lineWidth = 4;
+  ctx.strokeRect(ARENA.x, ARENA.y, ARENA.w, ARENA.h);
+  for (const pl of PILLARS) {
+    ctx.fillStyle = "#2b3640"; ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#45525e"; ctx.lineWidth = 3; ctx.stroke();
+  }
+  if (!S) return;
+  const p = S.p;
+
+  // range
+  if (OPT.range) {
+    ctx.strokeStyle = "rgba(120,200,255,0.28)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, CFG.range, 0, 7); ctx.stroke();
+  }
+  // move destination
+  if (p.tx !== null && !p.target) {
+    ctx.strokeStyle = p.am ? "rgba(255,110,110,0.35)" : "rgba(120,255,160,0.3)";
+    ctx.setLineDash([6, 8]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.tx, p.ty); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // fx under
+  for (const f of S.fx) {
+    const k = f.t / 0.8;
+    if (f.kind === "move" || f.kind === "amove") {
+      if (k > 0.5) continue;
+      const kk = k / 0.5;
+      ctx.strokeStyle = f.kind === "move" ? `rgba(110,255,150,${1 - kk})` : `rgba(255,100,100,${1 - kk})`;
+      ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(f.x, f.y, 16 * (1 - kk) + 4, 0, 7); ctx.stroke();
+    } else if (f.kind === "miss") {
+      if (k > 0.5) continue;
+      ctx.strokeStyle = `rgba(255,200,60,${1 - k * 2})`; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(f.x - 7, f.y - 7); ctx.lineTo(f.x + 7, f.y + 7);
+      ctx.moveTo(f.x + 7, f.y - 7); ctx.lineTo(f.x - 7, f.y + 7); ctx.stroke();
+    }
+  }
+
+  // enemies
+  const hover = enemyAt(mouse, 4);
+  for (const e of S.enemies) {
+    const pop = Math.min(1, e.spawnT / 0.25);
+    ctx.globalAlpha = pop;
+    ctx.fillStyle = e.flash > 0 ? "#ffffff" : e.col;
+    ctx.beginPath(); ctx.arc(e.x, e.y, e.r * (0.6 + 0.4 * pop), 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 2; ctx.stroke();
+    // hp pips
+    const pw = 8, gap = 2, tw = e.maxHp * pw + (e.maxHp - 1) * gap;
+    for (let i = 0; i < e.maxHp; i++) {
+      ctx.fillStyle = i < e.hp ? "#e5534b" : "rgba(255,255,255,0.15)";
+      ctx.fillRect(e.x - tw / 2 + i * (pw + gap), e.y - e.r - 12, pw, 4);
+    }
+    ctx.globalAlpha = 1;
+    if (e === p.target) {
+      ctx.strokeStyle = "#ff4d4d"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 6, 0, 7); ctx.stroke();
+    } else if (e === hover) {
+      ctx.strokeStyle = "rgba(255,120,120,0.8)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 5, 0, 7); ctx.stroke();
+    }
+  }
+
+  // projectiles
+  ctx.fillStyle = "#ffd76a";
+  for (const pr of S.proj) { ctx.beginPath(); ctx.arc(pr.x, pr.y, 5, 0, 7); ctx.fill(); }
+
+  // player
+  ctx.fillStyle = p.hurt > 0 ? "#ff8080" : "#4aa3ff";
+  ctx.beginPath(); ctx.arc(p.x, p.y, CFG.pRadius, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#cfe6ff"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = "#cfe6ff"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(p.x, p.y);
+  ctx.lineTo(p.x + Math.cos(p.facing) * (CFG.pRadius + 8), p.y + Math.sin(p.facing) * (CFG.pRadius + 8)); ctx.stroke();
+  // windup arc
+  if (p.wind > 0) {
+    const k = 1 - p.wind / WINDUP;
+    ctx.strokeStyle = "#ffcc4d"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(p.x, p.y, CFG.pRadius + 7, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke();
+  }
+  // attack timer bar under player
+  const bw = 46;
+  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(p.x - bw / 2, p.y + CFG.pRadius + 8, bw, 5);
+  const ready = p.cd <= 0;
+  ctx.fillStyle = ready ? "#7ee787" : "#58a6ff";
+  ctx.fillRect(p.x - bw / 2, p.y + CFG.pRadius + 8, bw * (ready ? 1 : 1 - p.cd / INTERVAL), 5);
+
+  // fx over
+  ctx.textAlign = "center"; ctx.font = "bold 16px system-ui,sans-serif";
+  for (const f of S.fx) {
+    const k = f.t / 0.8;
+    if (f.kind === "dmg") { ctx.fillStyle = `rgba(255,90,90,${1 - k})`; ctx.fillText("-" + f.val, f.x, f.y - k * 30); }
+    else if (f.kind === "kill") { ctx.fillStyle = `rgba(200,155,60,${1 - k})`; ctx.fillText("+" + f.val, f.x, f.y - 10 - k * 30); }
+    else if (f.kind === "cancel") { ctx.fillStyle = `rgba(255,200,60,${1 - k})`; ctx.font = "bold 13px system-ui,sans-serif"; ctx.fillText("auto cancelled", f.x, f.y - k * 20); ctx.font = "bold 16px system-ui,sans-serif"; }
+    else if (f.kind === "atk") {
+      if (k > 0.4) continue;
+      ctx.strokeStyle = `rgba(255,80,80,${1 - k / 0.4})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(f.x, f.y, 26 - k * 25, 0, 7); ctx.stroke();
+    }
+  }
+
+  // HUD
+  ctx.textAlign = "left";
+  const left = Math.max(0, CFG.duration - S.t);
+  ctx.fillStyle = "rgba(10,14,20,0.75)"; ctx.fillRect(ARENA.x, 10, 520, 40);
+  ctx.fillStyle = "#e6edf3"; ctx.font = "bold 20px system-ui,sans-serif";
+  ctx.fillText(left.toFixed(1) + "s", ARENA.x + 12, 37);
+  ctx.fillStyle = "#c89b3c"; ctx.fillText("Score " + S.score, ARENA.x + 100, 37);
+  ctx.fillStyle = "#e6edf3"; ctx.fillText("Kills " + S.st.kills, ARENA.x + 250, 37);
+  // hp bar
+  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(ARENA.x + 350, 22, 160, 16);
+  const hpk = p.hp / CFG.maxHp;
+  ctx.fillStyle = hpk > 0.5 ? "#3fb950" : hpk > 0.25 ? "#d29922" : "#f85149";
+  ctx.fillRect(ARENA.x + 350, 22, 160 * hpk, 16);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 12px system-ui,sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(Math.ceil(p.hp) + " / " + CFG.maxHp, ARENA.x + 430, 34);
+  if (armed || OPT.lcam) {
+    ctx.textAlign = "right"; ctx.fillStyle = "#ff8080"; ctx.font = "bold 14px system-ui,sans-serif";
+    ctx.fillText(OPT.lcam ? "Left-click attack-move ON" : "ATTACK-MOVE ARMED", ARENA.x + ARENA.w, 37);
+  }
+}
+
+// ---------- Loop ----------
+let last = performance.now();
+function frame(now) {
+  let dt = (now - last) / 1000; last = now;
+  if (dt > 0.05) dt = 0.05;
+  if (S && S.running && !S.paused) update(dt);
+  render();
+  if (S && S.running && !S.paused) {
+    const h = enemyAt(mouse, 4);
+    cv.style.cursor = armed ? "cell" : h ? "pointer" : "default";
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- Input ----------
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("pointerdown", e => {
+  if (!S || !S.running || S.paused) return;
+  const m = toWorld(e); mouse.x = m.x; mouse.y = m.y;
+  if (e.button === 2) { rightClick(m); armed = false; }
+  else if (e.button === 0 && (armed || OPT.lcam)) { attackMove(m); armed = false; }
+});
+addEventListener("pointerup", e => { if (e.button === 2) rightHeld = false; });
+addEventListener("pointermove", e => { const m = toWorld(e); mouse.x = m.x; mouse.y = m.y; });
+addEventListener("blur", () => { rightHeld = false; if (S && S.running && !S.paused) setPause(true); });
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (k === "escape") { if (S && S.running) setPause(!S.paused); return; }
+  if (k === "r" && S && S.ended) { startGame(); return; }
+  if (!S || !S.running || S.paused) return;
+  if (k === "a") armed = true;
+  else if (k === "s") stopCmd();
+  else if (k === "c") OPT.range = !OPT.range;
+});
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+function loadBest() { try { return JSON.parse(localStorage.getItem("kitelab_best") || "{}"); } catch (_) { return {}; } }
+function saveBest(b) { try { localStorage.setItem("kitelab_best", JSON.stringify(b)); } catch (_) {} }
+function startGame() {
+  OPT.lcam = $("optLcam").checked; OPT.range = $("optRange").checked; OPT.diff = $("optDiff").value;
+  armed = false; rightHeld = false;
+  newGame();
+  $("menu").classList.add("hidden"); $("over").classList.add("hidden"); $("pause").classList.add("hidden");
+  last = performance.now();
+}
+function setPause(v) {
+  S.paused = v; rightHeld = false;
+  $("pause").classList.toggle("hidden", !v);
+  last = performance.now();
+}
+function pct(a, b) { return b > 0 ? Math.round(a / b * 100) : 0; }
+function endGame(survived) {
+  S.running = false; S.ended = true; rightHeld = false;
+  const st = S.st, t = Math.min(S.t, CFG.duration);
+  if (survived) S.score += 500 + Math.round(S.p.hp * 5);
+  const acc = pct(st.clean, st.clean + st.nearMiss);
+  const kite = pct(st.cdMoving, st.cdTime);
+  const uptime = Math.min(100, pct(st.shots * INTERVAL, t));
+  const apm = t > 0 ? Math.round(st.actions / (t / 60)) : 0;
+  const best = loadBest(); const prev = best[OPT.diff] || 0; const isBest = S.score > prev;
+  if (isBest) { best[OPT.diff] = S.score; saveBest(best); }
+  $("overTitle").textContent = survived ? "Survived! 🏹" : "You got caught";
+  const tile = (v, l, s) => `<div class="stat"><b>${v}</b><span>${l}</span>${s ? `<small>${s}</small>` : ""}</div>`;
+  $("statsBox").innerHTML =
+    `<div class="stat big"><b>${S.score}</b><span>${isBest ? "NEW BEST" : "Best: " + prev} · ${OPT.diff}</span></div>` +
+    tile(st.kills, "Kills") +
+    tile(t.toFixed(1) + "s", "Survived") +
+    tile(acc + "%", "Target-click accuracy", "Right-clicks on enemies vs. near-misses") +
+    tile(kite + "%", "Kite efficiency", "Time spent moving between autos") +
+    tile(uptime + "%", "Attack uptime", "How close you got to max DPS") +
+    tile(st.cancels, "Cancelled autos", "Moved during wind-up") +
+    tile(st.dmgTaken, "Damage taken") +
+    tile(apm, "APM");
+  $("over").classList.remove("hidden");
+}
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("menuBtn").onclick = () => { $("over").classList.add("hidden"); $("menu").classList.remove("hidden"); S = null; };
+$("resumeBtn").onclick = () => setPause(false);
+$("quitBtn").onclick = () => { setPause(false); S = null; $("menu").classList.remove("hidden"); };
+})();
+</script>
+</body>
+</html>
