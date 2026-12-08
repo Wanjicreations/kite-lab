@@ -16,6 +16,8 @@ export interface Settings {
   difficulty: DifficultyKey;
   /** Attacks per second (ATTACK_SPEED.min..max, in ATTACK_SPEED.step steps). */
   attackSpeed: number;
+  /** Dashers and spitters join the enemy mix. */
+  extraEnemies: boolean;
   /** Master volume, 0..1. */
   volume: number;
   muted: boolean;
@@ -29,6 +31,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   showRange: true,
   difficulty: 'normal',
   attackSpeed: ATTACK_SPEED.default,
+  extraEnemies: true,
   volume: 0.6,
   muted: false,
   lockCursor: true,
@@ -113,6 +116,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     showRange: bool(r.showRange, d.showRange),
     difficulty,
     attackSpeed,
+    extraEnemies: bool(r.extraEnemies, d.extraEnemies),
     volume,
     muted: bool(r.muted, d.muted),
     lockCursor: bool(r.lockCursor, d.lockCursor),

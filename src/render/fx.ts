@@ -5,7 +5,7 @@
 import { FX_LIFETIME } from '../config';
 import type { SimEvent } from '../sim';
 
-type FxKind = 'move' | 'amove' | 'atk' | 'miss' | 'cancel' | 'dmg' | 'kill';
+type FxKind = 'move' | 'amove' | 'atk' | 'miss' | 'cancel' | 'dmg' | 'kill' | 'puff';
 
 interface Fx {
   active: boolean;
@@ -72,6 +72,9 @@ export class FxSystem {
         case 'kill':
           this.add('kill', ev.x, ev.y, ev.value);
           break;
+        case 'boltBlocked':
+          this.add('puff', ev.x, ev.y, 0);
+          break;
         default:
           break;
       }
@@ -99,6 +102,15 @@ export class FxSystem {
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(f.x, f.y, 16 * (1 - kk) + 4, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (f.kind === 'puff') {
+        if (k > 0.35) continue;
+        const kk = k / 0.35;
+        ctx.globalAlpha = 1 - kk;
+        ctx.strokeStyle = 'rgb(255,122,198)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, 4 + 10 * kk, 0, Math.PI * 2);
         ctx.stroke();
       } else if (f.kind === 'miss') {
         if (k > 0.5) continue;

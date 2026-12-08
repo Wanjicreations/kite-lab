@@ -10,7 +10,10 @@ export type SimEventType =
   | 'fire' // projectile released
   | 'hit' // projectile landed
   | 'kill' // enemy died; value = score
-  | 'damage' // player took contact damage; value = amount
+  | 'damage' // player took damage (contact or bolt); value = amount
+  | 'dashWindup' // a dasher started showing its lane
+  | 'enemyShot' // a spitter released a bolt
+  | 'boltBlocked' // a bolt hit a pillar or wall
   | 'runEnd'; // value = 1 survived, 0 caught
 
 export interface SimEvent {

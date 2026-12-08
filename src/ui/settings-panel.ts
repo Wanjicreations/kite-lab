@@ -1,4 +1,4 @@
-// Settings overlay: difficulty, attack speed, attack-move on left-click, range circle, key
+// Settings overlay: difficulty, attack speed, enemy mix, attack-move on left-click, range circle, key
 // rebinding and sound. Every change applies and saves immediately.
 
 import type { DifficultyKey } from '../config';
@@ -21,6 +21,7 @@ export class SettingsPanel {
   private readonly diff = byId('setDiff', HTMLSelectElement);
   private readonly atkSpd = byId('setAtkSpd', HTMLInputElement);
   private readonly atkSpdOut = byId('setAtkSpdOut', HTMLOutputElement);
+  private readonly extra = byId('setExtra', HTMLInputElement);
   private readonly lcam = byId('setLcam', HTMLInputElement);
   private readonly range = byId('setRange', HTMLInputElement);
   private readonly vol = byId('setVol', HTMLInputElement);
@@ -50,6 +51,7 @@ export class SettingsPanel {
     this.atkSpd.addEventListener('input', () =>
       update({ attackSpeed: clampAttackSpeed(Number(this.atkSpd.value)) }),
     );
+    this.extra.addEventListener('change', () => update({ extraEnemies: this.extra.checked }));
     this.lcam.addEventListener('change', () => update({ leftClickAttackMove: this.lcam.checked }));
     this.range.addEventListener('change', () => update({ showRange: this.range.checked }));
     this.vol.addEventListener('input', () => update({ volume: Number(this.vol.value) / 100 }));
@@ -129,6 +131,7 @@ export class SettingsPanel {
     this.diff.value = s.difficulty;
     this.atkSpd.value = String(s.attackSpeed);
     this.atkSpdOut.value = attackSpeedLabel(s.attackSpeed);
+    this.extra.checked = s.extraEnemies;
     this.lcam.checked = s.leftClickAttackMove;
     this.range.checked = s.showRange;
     const pct = Math.round(s.volume * 100);

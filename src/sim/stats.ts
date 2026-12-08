@@ -17,6 +17,10 @@ export interface Stats {
   betweenAutoMovingTicks: number;
   /** Right-clicks, attack-moves and stops. */
   actions: number;
+  /** Lunges started plus bolts that finished (hit you, hit a pillar or faded). */
+  dodgeChances: number;
+  /** Of those, lunges and bolts that hit you. */
+  dodgeFails: number;
 }
 
 export function createStats(): Stats {
@@ -31,6 +35,8 @@ export function createStats(): Stats {
     betweenAutoTicks: 0,
     betweenAutoMovingTicks: 0,
     actions: 0,
+    dodgeChances: 0,
+    dodgeFails: 0,
   };
 }
 
@@ -51,6 +57,10 @@ export interface StatsSummary {
   cancels: number;
   damageTaken: number;
   apm: number;
+  /** Lunges and bolts you could have been hit by (0 without dashers / spitters). */
+  dodgeChances: number;
+  /** Share of those that missed you, %. */
+  dodged: number;
 }
 
 export const pct = (a: number, b: number): number => (b > 0 ? Math.round((a / b) * 100) : 0);
@@ -73,5 +83,7 @@ export function summarize(
     cancels: stats.cancels,
     damageTaken: stats.damageTaken,
     apm: t > 0 ? Math.round(stats.actions / (t / 60)) : 0,
+    dodgeChances: stats.dodgeChances,
+    dodged: pct(Math.max(0, stats.dodgeChances - stats.dodgeFails), stats.dodgeChances),
   };
 }

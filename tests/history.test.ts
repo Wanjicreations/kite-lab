@@ -6,6 +6,7 @@ const run = (score: number, kite = 50): RunRecord => ({
   score,
   survived: true,
   attackSpeed: 0.9,
+  extraEnemies: true,
   timeSurvived: 60,
   kills: 10,
   accuracy: 80,
@@ -55,5 +56,12 @@ describe('attack speed in history', () => {
     void _;
     const h = sanitizeHistory({ normal: [old, { ...run(6), attackSpeed: 1.5 }] });
     expect(h.normal?.map((r) => r.attackSpeed)).toEqual([0.9, 1.5]);
+  });
+
+  it('marks runs saved before dashers and spitters existed as classic', () => {
+    const { extraEnemies: _, ...old } = run(5);
+    void _;
+    const h = sanitizeHistory({ normal: [old, run(6)] });
+    expect(h.normal?.map((r) => r.extraEnemies)).toEqual([false, true]);
   });
 });

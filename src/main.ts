@@ -114,6 +114,7 @@ function startGame(): void {
     seed: randomSeed(),
     difficulty: settings.difficulty,
     attackSpeed: settings.attackSpeed,
+    extraEnemies: settings.extraEnemies,
     map,
   });
   paused = false;
@@ -157,7 +158,7 @@ function endRun(s: SimState): void {
   const history = addRun(
     loadHistory(),
     s.difficultyKey,
-    makeRecord(Date.now(), s.score, survived, summary, s.attack.attackSpeed),
+    makeRecord(Date.now(), s.score, survived, summary, s.attack.attackSpeed, s.extraEnemies),
   );
   saveHistory(history);
   results.show({
@@ -165,6 +166,7 @@ function endRun(s: SimState): void {
     score: s.score,
     difficulty: s.difficultyKey,
     attackSpeed: s.attack.attackSpeed,
+    extraEnemies: s.extraEnemies,
     summary,
     previousBest,
     history: history[s.difficultyKey] ?? [],

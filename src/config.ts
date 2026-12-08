@@ -71,7 +71,7 @@ export const CLICK = {
   nearMissTolerance: 34,
 } as const;
 
-export type EnemyKind = 'grunt' | 'runner' | 'tank';
+export type EnemyKind = 'grunt' | 'runner' | 'tank' | 'dasher' | 'spitter';
 
 export interface EnemyType {
   readonly hp: number;
@@ -85,7 +85,48 @@ export const ENEMY_TYPES: Readonly<Record<EnemyKind, EnemyType>> = {
   grunt: { hp: 3, radius: 18, speed: 105, damage: 12, score: 100 },
   runner: { hp: 2, radius: 14, speed: 150, damage: 8, score: 150 },
   tank: { hp: 6, radius: 26, speed: 78, damage: 20, score: 250 },
+  // Extra enemies (setting "Dashers and spitters"). Not in the prototype.
+  dasher: { hp: 3, radius: 17, speed: 92, damage: 14, score: 200 },
+  spitter: { hp: 2, radius: 16, speed: 88, damage: 6, score: 200 },
 };
+
+/** Dasher: walks in, stops to show its lane, then lunges in a straight line. */
+export const DASHER = {
+  /** Starts a lunge when the player is this close (centre to centre). */
+  triggerDistance: 240,
+  /** Seconds standing still with the lane shown before the lunge. */
+  windup: 0.5,
+  /** Lunge speed (px/s), the same on every difficulty. */
+  dashSpeed: 640,
+  /** Lunge length (px), unless a pillar or wall stops it first. */
+  dashDistance: 280,
+  /** Seconds standing still after a lunge: the window to punish it. */
+  recover: 0.6,
+  /** Seconds from the end of the recovery to the next possible lunge. */
+  cooldown: 2.4,
+} as const;
+
+/** Spitter: keeps its distance and fires slow bolts that fly straight and can be dodged. */
+export const SPITTER = {
+  /** Tries to stay this far from the player (centre to centre), just outside attack range. */
+  preferredDistance: 330,
+  /** Holds still while within this many px of the preferred distance. */
+  holdBand: 40,
+  /** Only shoots when the player is within this distance. */
+  fireRange: 520,
+  /** Seconds standing still and aiming before the bolt leaves. */
+  windup: 0.55,
+  /** Seconds between the end of one shot and the start of the next wind-up. */
+  cooldown: 2.4,
+  /** Seconds after spawning before the first wind-up may start. */
+  firstShotDelay: 1.2,
+  /** Bolt speed (px/s), scaled by the difficulty's speed multiplier. */
+  boltSpeed: 330,
+  boltRadius: 7,
+  boltDamage: 10,
+  /** Seconds before a bolt that hit nothing fades out. */
+  boltLife: 2.2,
+} as const;
 
 export const ENEMY = {
   /** Per-enemy cooldown between contact hits, in seconds. */
@@ -116,6 +157,16 @@ export const SPAWN = {
   tankAfter: 28,
   /** Roll above this (after tankAfter) spawns a tank. */
   tankRollAbove: 0.83,
+  // Extra enemies only. They take a share of the grunt rolls, so the classic
+  // mix (and every classic run for a given seed) is unchanged.
+  dasherAfter: 20,
+  /** Roll in [runnerRollBelow, this) (after dasherAfter) spawns a dasher. */
+  dasherRollBelow: 0.45,
+  spitterAfter: 34,
+  /** Roll in [this, tankRollAbove] (after spitterAfter) spawns a spitter. */
+  spitterRollFrom: 0.7,
+  /** At most this many spitters alive at once; extra rolls become grunts. */
+  maxSpitters: 3,
 } as const;
 
 /** Rebindable keys, stored as lower-case `KeyboardEvent.key` values. */

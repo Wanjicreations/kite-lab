@@ -118,6 +118,18 @@ until the timer bar under you fills again. That gap is where kiting happens.
 - Shots are homing and always land unless the target dies first.
 - Grunts (red), runners (orange, from 12 s) and tanks (purple, from 28 s) deal contact
   damage at most once every 0.8 s each.
+- With **Dashers and spitters** on (Settings → Gameplay, on by default), two more kinds
+  join the mix. Each has a shape inside it, so they differ by more than colour:
+  - **Dashers** (teal, arrow, from 20 s) walk in, then stop for 0.5 s and show their
+    lane before lunging 280 units in a straight line. They rest for 0.6 s afterwards
+    (white outline): free hits.
+  - **Spitters** (pink, ring, from 34 s, at most 3 at a time) keep just outside your
+    range and fire slow bolts after a 0.55 s aim (dashed line and closing ring). Bolts
+    fly straight and stop at pillars, so step sideways or put a pillar between you.
+
+  Turn it off for the classic mix: the same seed then plays exactly as before, so old
+  scores stay comparable. Each run in your history records which mix it used.
+
 - Surviving the full minute adds a bonus of 500 + 5 × remaining HP.
 
 Difficulty changes enemy speed, spawn rate and the maximum number of enemies alive
@@ -127,14 +139,15 @@ Difficulty changes enemy speed, spawn rate and the maximum number of enemies ali
 
 | Stat                      | Meaning                                                                                                                                                                                       |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Score**                 | Points per kill (grunt 100, runner 150, tank 250) plus the survival bonus. The best score is saved per difficulty in your browser.                                                            |
+| **Score**                 | Points per kill (grunt 100, runner 150, tank 250, dasher and spitter 200) plus the survival bonus. The best score is saved per difficulty in your browser.                                    |
 | **Kills**                 | Enemies killed.                                                                                                                                                                               |
 | **Survived**              | Seconds until you were caught, or 60.0.                                                                                                                                                       |
 | **Target-click accuracy** | Right-clicks that landed on an enemy, divided by those plus **near-misses** (ground right-clicks within 34 units of an enemy, shown as a yellow X). Measures how precisely you click targets. |
 | **Kite efficiency**       | Of the time between a shot firing and the next attack becoming ready, the share you spent moving. High means you used the free time to reposition.                                            |
 | **Attack uptime**         | Shots × attack interval ÷ time survived (capped at 100%). How close you got to attacking non-stop.                                                                                            |
 | **Cancelled autos**       | Attacks you cancelled by moving or re-targeting during the wind-up.                                                                                                                           |
-| **Damage taken**          | Total contact damage.                                                                                                                                                                         |
+| **Damage taken**          | Total contact and bolt damage.                                                                                                                                                                |
+| **Dodged**                | Only with dashers and spitters: the share of lunges and bolts that missed you. Bolts stopped by a pillar count as dodged.                                                                     |
 | **APM**                   | Right-clicks, attack-moves and stops per minute.                                                                                                                                              |
 
 The aim is high kite efficiency **and** high uptime with few cancels: move between
@@ -146,7 +159,7 @@ for kite efficiency, this run's change against your average, and each run's valu
 hover.
 
 At the top of the results, a **coaching tip** points at the weakest part of the run:
-cancelled autos, click accuracy, kiting, attack uptime, or getting caught early. A stat
+cancelled autos, click accuracy, kiting, attack uptime, dodging, or getting caught early. A stat
 only counts once there's enough data to judge it (for example at least 5 target clicks
 for accuracy).
 
@@ -157,7 +170,7 @@ src/
   main.ts          wiring: loop, input, sim, renderer, overlays
   config.ts        every gameplay number (from the prototype) and difficulty settings
   core/            fixed-timestep loop, input -> commands, seeded RNG, viewport
-  sim/             pure game logic: state, commands, player, enemies, projectiles, stats
+  sim/             pure game logic: state, commands, player, enemies, projectiles, bolts, stats
   render/          canvas renderer, cached arena layer, HUD, effects, F3 overlay
   ui/              DOM overlays (menu, pause, results) and localStorage helpers
   maps/            map definitions as plain data
@@ -177,7 +190,7 @@ Design rules:
   time and applied at the start of the next sim tick. The renderer only reads state.
 - **Fixed timestep:** the sim runs at 180 ticks per second whatever the monitor's
   refresh rate; rendering interpolates between the last two ticks.
-- **No per-frame allocation:** enemies, projectiles, sim events and effects are pooled.
+- **No per-frame allocation:** enemies, projectiles, bolts, sim events and effects are pooled.
 - The sim reports what happened through events (`fire`, `hit`, `kill`, `cancel`, …),
   which drive the visual effects.
 

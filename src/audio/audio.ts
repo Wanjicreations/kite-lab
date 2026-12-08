@@ -11,6 +11,9 @@ const EVENT_SOUND: Partial<Record<SimEvent['type'], SoundKind>> = {
   kill: 'kill',
   cancel: 'cancel',
   damage: 'damage',
+  dashWindup: 'lunge',
+  enemyShot: 'spit',
+  boltBlocked: 'block',
 };
 
 /** The same sound at most this often (s), so simultaneous events don't stack into clipping. */

@@ -14,6 +14,8 @@ export interface RunRecord {
   survived: boolean;
   /** Attacks per second used for the run (runs saved before this existed: the default). */
   attackSpeed: number;
+  /** Dashers and spitters were on (runs saved before they existed: false). */
+  extraEnemies: boolean;
   timeSurvived: number;
   kills: number;
   accuracy: number;
@@ -32,12 +34,14 @@ export function makeRecord(
   survived: boolean,
   s: StatsSummary,
   attackSpeed: number,
+  extraEnemies: boolean,
 ): RunRecord {
   return {
     at,
     score,
     survived,
     attackSpeed,
+    extraEnemies,
     timeSurvived: s.timeSurvived,
     kills: s.kills,
     accuracy: s.accuracy,
@@ -94,7 +98,8 @@ function sanitizeRun(raw: unknown): RunRecord | null {
     typeof r.attackSpeed === 'number' && Number.isFinite(r.attackSpeed)
       ? r.attackSpeed
       : ATTACK_SPEED.default;
-  return { ...(r as unknown as RunRecord), attackSpeed };
+  const extraEnemies = typeof r.extraEnemies === 'boolean' ? r.extraEnemies : false;
+  return { ...(r as unknown as RunRecord), attackSpeed, extraEnemies };
 }
 
 /** Builds a valid history from anything (e.g. parsed localStorage), dropping bad entries. */

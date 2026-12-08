@@ -4,7 +4,8 @@
 import { RUN } from './config';
 import type { StatsSummary } from './sim';
 
-export type CoachArea = 'cancels' | 'accuracy' | 'kiting' | 'uptime' | 'survival' | 'none';
+export type CoachArea =
+  'cancels' | 'accuracy' | 'kiting' | 'uptime' | 'dodging' | 'survival' | 'none';
 
 export interface CoachTip {
   area: CoachArea;
@@ -70,6 +71,18 @@ export function coachingTip(s: StatsSummary, survived: boolean): CoachTip {
       text:
         `Your attack uptime was ${s.uptime}%. Stay close enough to shoot and re-target as ` +
         'soon as the bar under you fills, instead of running further than you need to.',
+    });
+  }
+
+  // Dodging lunges and bolts (only with dashers and spitters).
+  if (s.dodgeChances >= 4) {
+    candidates.push({
+      area: 'dodging',
+      severity: clamp01((70 - s.dodged) / 50),
+      text:
+        `Only ${s.dodged}% of lunges and bolts missed you. Both fly in a straight line: when a ` +
+        'dasher stops and shows its lane, or a spitter starts aiming, step sideways rather ' +
+        'than straight back.',
     });
   }
 

@@ -14,6 +14,8 @@ const good = (patch: Partial<StatsSummary> = {}): StatsSummary => ({
   cancels: 1,
   damageTaken: 20,
   apm: 120,
+  dodgeChances: 0,
+  dodged: 0,
   ...patch,
 });
 
@@ -39,6 +41,16 @@ describe('coaching tip', () => {
 
   it('low uptime -> stay in range', () => {
     expect(coachingTip(good({ uptime: 25 }), true).area).toBe('uptime');
+  });
+
+  it('getting hit by lunges and bolts -> sidestep tip', () => {
+    const tip = coachingTip(good({ dodgeChances: 10, dodged: 30 }), true);
+    expect(tip.area).toBe('dodging');
+    expect(tip.text).toMatch(/30%/);
+  });
+
+  it('ignores dodging with too few lunges and bolts to judge', () => {
+    expect(coachingTip(good({ dodgeChances: 3, dodged: 0 }), true).area).toBe('none');
   });
 
   it('caught early -> survival tip, even with good mechanics', () => {

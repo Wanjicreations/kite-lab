@@ -37,6 +37,15 @@ export interface Player {
   hurt: number;
 }
 
+/**
+ * What a dasher or spitter is doing. Other kinds stay in 'move'.
+ * - move: walking (dasher: toward the player; spitter: to its preferred distance)
+ * - windup: standing still before a lunge or shot (the telegraph)
+ * - dash: lunging (dasher only)
+ * - recover: standing still after a lunge (dasher only)
+ */
+export type EnemyMode = 'move' | 'windup' | 'dash' | 'recover';
+
 export interface Enemy {
   id: number;
   kind: EnemyKind;
@@ -56,6 +65,26 @@ export interface Enemy {
   /** Seconds since spawn (drives the pop-in). */
   age: number;
   dead: boolean;
+  mode: EnemyMode;
+  /** Ticks left in the current wind-up, lunge or recovery. */
+  modeTicks: number;
+  /** Ticks until the next lunge or shot may start. */
+  abilityTicks: number;
+  /** Unit direction of the lunge (fixed when the wind-up starts) or of the aim. */
+  aimX: number;
+  aimY: number;
+}
+
+/** A spitter's bolt: flies straight, hits the player, stops at pillars and walls. */
+export interface Bolt {
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  vx: number;
+  vy: number;
+  lifeTicks: number;
+  done: boolean;
 }
 
 export interface Projectile {
@@ -75,6 +104,8 @@ export interface SimState {
   readonly difficulty: Difficulty;
   /** Attack speed and timing for this run (fixed once the run starts). */
   readonly attack: AttackTiming;
+  /** Dashers and spitters can spawn. */
+  readonly extraEnemies: boolean;
   readonly map: MapDef;
   rng: Rng;
   tick: number;
@@ -84,6 +115,8 @@ export interface SimState {
   player: Player;
   enemies: Enemy[];
   projectiles: Projectile[];
+  /** Enemy bolts (spitters). */
+  bolts: Bolt[];
   /** Seconds until the next spawn attempt. */
   spawnTimer: number;
   nextEnemyId: number;
@@ -104,6 +137,7 @@ export interface SimState {
   /** Recycled objects, so steady-state ticks allocate nothing. */
   enemyPool: Enemy[];
   projectilePool: Projectile[];
+  boltPool: Bolt[];
 }
 
 export interface CreateStateOptions {
@@ -111,6 +145,8 @@ export interface CreateStateOptions {
   difficulty?: DifficultyKey;
   /** Attacks per second; defaults to the prototype's 0.9. */
   attackSpeed?: number;
+  /** Allow dashers and spitters. Off by default, so the classic mix is the baseline. */
+  extraEnemies?: boolean;
   map?: MapDef;
 }
 
@@ -123,6 +159,7 @@ export function createState(opts: CreateStateOptions): SimState {
     difficultyKey,
     difficulty: DIFFICULTIES[difficultyKey],
     attack: attackTiming(opts.attackSpeed ?? PLAYER.attackSpeed),
+    extraEnemies: opts.extraEnemies ?? false,
     map,
     rng: createRng(opts.seed),
     tick: 0,
@@ -146,6 +183,7 @@ export function createState(opts: CreateStateOptions): SimState {
     },
     enemies: [],
     projectiles: [],
+    bolts: [],
     spawnTimer: SPAWN.firstDelay,
     nextEnemyId: 1,
     score: 0,
@@ -158,5 +196,6 @@ export function createState(opts: CreateStateOptions): SimState {
     eventCount: 0,
     enemyPool: [],
     projectilePool: [],
+    boltPool: [],
   };
 }

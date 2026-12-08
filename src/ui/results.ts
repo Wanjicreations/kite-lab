@@ -12,6 +12,8 @@ export interface RunResult {
   difficulty: DifficultyKey;
   /** Attacks per second used for this run. */
   attackSpeed: number;
+  /** Dashers and spitters were on. */
+  extraEnemies: boolean;
   summary: StatsSummary;
   /** Best score for this difficulty before this run. */
   previousBest: number;
@@ -43,7 +45,7 @@ export class ResultsOverlay {
     const isBest = r.score > r.previousBest;
     this.title.textContent = r.survived ? 'Survived! 🏹' : 'You got caught';
     this.box.innerHTML =
-      `<div class="stat big"><b>${r.score}</b><span>${isBest ? 'NEW BEST' : `Best: ${r.previousBest}`} · ${r.difficulty} · ${attackSpeedLabel(r.attackSpeed)} attacks</span></div>` +
+      `<div class="stat big"><b>${r.score}</b><span>${isBest ? 'NEW BEST' : `Best: ${r.previousBest}`} · ${r.difficulty} · ${attackSpeedLabel(r.attackSpeed)} attacks${r.extraEnemies ? '' : ' · classic enemies'}</span></div>` +
       tile(s.kills, 'Kills') +
       tile(`${s.timeSurvived.toFixed(1)}s`, 'Survived') +
       tile(`${s.accuracy}%`, 'Target-click accuracy', 'Right-clicks on enemies vs. near-misses') +
@@ -51,7 +53,10 @@ export class ResultsOverlay {
       tile(`${s.uptime}%`, 'Attack uptime', 'How close you got to max DPS') +
       tile(s.cancels, 'Cancelled autos', 'Moved during wind-up') +
       tile(s.damageTaken, 'Damage taken') +
-      tile(s.apm, 'APM');
+      tile(s.apm, 'APM') +
+      (s.dodgeChances > 0
+        ? tile(`${s.dodged}%`, 'Dodged', `Lunges and bolts that missed you (${s.dodgeChances})`)
+        : '');
     this.showTrends(r);
     const tip = coachingTip(s, r.survived);
     const label = document.createElement('b');

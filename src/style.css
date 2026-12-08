@@ -140,6 +140,11 @@ select {
   margin: 14px 0 18px;
 }
 
+/* The run's tiles follow a full-width score tile; a lone last tile fills its row. */
+#statsBox > .stat:last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+
 .stat {
   background: #0e141c;
   border: 1px solid #223042;

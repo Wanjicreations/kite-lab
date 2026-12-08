@@ -55,6 +55,7 @@ describe('loading settings', () => {
     const s = sanitizeSettings({
       difficulty: 'hard',
       attackSpeed: 1.53,
+      extraEnemies: false,
       volume: 3,
       muted: true,
       lockCursor: false,
@@ -65,6 +66,7 @@ describe('loading settings', () => {
     expect(s).toEqual({
       difficulty: 'hard',
       attackSpeed: 1.55,
+      extraEnemies: false,
       volume: 1,
       muted: true,
       lockCursor: false,

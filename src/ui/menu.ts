@@ -26,6 +26,7 @@ export class Menu {
     const sound = s.muted ? 'muted' : `${Math.round(s.volume * 100)}%`;
     this.summary.textContent =
       `Attack speed ${attackSpeedLabel(s.attackSpeed)} · ` +
+      `dashers & spitters ${s.extraEnemies ? 'on' : 'off'} · ` +
       `range circle ${s.showRange ? 'on' : 'off'} · ` +
       `left-click attack-move ${s.leftClickAttackMove ? 'on' : 'off'} · sound ${sound}`;
   }

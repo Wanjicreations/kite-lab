@@ -5,6 +5,7 @@ import {
   clearEvents,
   createState,
   stepSim,
+  type Bolt,
   type Enemy,
   type Projectile,
 } from '../src/sim';
@@ -36,10 +37,12 @@ describe('object pools', () => {
   });
 
   it('a full Hard run reuses objects instead of allocating new ones', () => {
-    const s = createState({ seed: 7, difficulty: 'hard' });
+    const s = createState({ seed: 7, difficulty: 'hard', extraEnemies: true });
     s.player.hp = 1e9; // stand still and tank everything, so the run lasts the full minute
     const enemies = new Set<Enemy>();
     const projectiles = new Set<Projectile>();
+    const bolts = new Set<Bolt>();
+    let maxBolts = 0;
     let maxEvents = 0;
     while (s.status === 'running') {
       // Attack-move onto the player's own spot every half second: kills plenty.
@@ -47,12 +50,16 @@ describe('object pools', () => {
       stepSim(s, cmds);
       for (const e of s.enemies) enemies.add(e);
       for (const pr of s.projectiles) projectiles.add(pr);
+      for (const b of s.bolts) bolts.add(b);
+      maxBolts = Math.max(maxBolts, s.bolts.length);
       maxEvents = Math.max(maxEvents, s.events.length);
       clearEvents(s);
     }
     expect(s.stats.kills).toBeGreaterThan(10);
     expect(enemies.size).toBeLessThanOrEqual(DIFFICULTIES.hard.cap);
     expect(projectiles.size).toBeLessThanOrEqual(4);
+    expect(s.stats.dodgeChances).toBeGreaterThan(0);
+    expect(bolts.size).toBeLessThanOrEqual(maxBolts);
     expect(maxEvents).toBeLessThanOrEqual(8);
     expect(s.tick).toBeLessThanOrEqual(RUN_TICKS);
   });

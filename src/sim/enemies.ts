@@ -1,17 +1,29 @@
 import {
   CONTACT_COOLDOWN_TICKS,
+  DASHER,
   DT,
   ENEMY,
   ENEMY_TYPES,
   PLAYER,
   SPAWN,
+  SPITTER,
+  secondsToTicks,
   type EnemyKind,
 } from '../config';
 import { nextFloat, nextInt } from '../core/rng';
+import { fireBolt } from './bolts';
 import { resolveCircle } from './collision';
 import { emit } from './emit';
 import { moveToward } from './math';
 import type { Enemy, Player, SimState } from './state';
+
+const DASH_WINDUP_TICKS = secondsToTicks(DASHER.windup);
+const DASH_TICKS = secondsToTicks(DASHER.dashDistance / DASHER.dashSpeed);
+const DASH_RECOVER_TICKS = secondsToTicks(DASHER.recover);
+const DASH_COOLDOWN_TICKS = secondsToTicks(DASHER.cooldown);
+const SPIT_WINDUP_TICKS = secondsToTicks(SPITTER.windup);
+const SPIT_COOLDOWN_TICKS = secondsToTicks(SPITTER.cooldown);
+const SPIT_FIRST_TICKS = secondsToTicks(SPITTER.firstShotDelay);
 
 /** Attack range is measured from the player's centre to the enemy's edge. */
 export function inAttackRange(p: Player, e: Enemy): boolean {
@@ -64,6 +76,11 @@ export function addEnemy(state: SimState, kind: EnemyKind, x: number, y: number)
     flash: 0,
     age: 0,
     dead: false,
+    mode: 'move',
+    modeTicks: 0,
+    abilityTicks: 0,
+    aimX: 1,
+    aimY: 0,
   };
   e.id = state.nextEnemyId++;
   e.kind = kind;
@@ -78,6 +95,11 @@ export function addEnemy(state: SimState, kind: EnemyKind, x: number, y: number)
   e.flash = 0;
   e.age = 0;
   e.dead = false;
+  e.mode = 'move';
+  e.modeTicks = 0;
+  e.abilityTicks = kind === 'spitter' ? SPIT_FIRST_TICKS : 0;
+  e.aimX = 1;
+  e.aimY = 0;
   resolveCircle(e, e.radius, state.map);
   e.prevX = e.x;
   e.prevY = e.y;
@@ -85,11 +107,29 @@ export function addEnemy(state: SimState, kind: EnemyKind, x: number, y: number)
   return e;
 }
 
+function aliveOfKind(state: SimState, kind: EnemyKind): number {
+  let n = 0;
+  for (const e of state.enemies) if (!e.dead && e.kind === kind) n++;
+  return n;
+}
+
 function rollKind(state: SimState): EnemyKind {
   const r = nextFloat(state.rng);
+  const t = state.time;
   let kind: EnemyKind = 'grunt';
-  if (state.time > SPAWN.runnerAfter && r < SPAWN.runnerRollBelow) kind = 'runner';
-  if (state.time > SPAWN.tankAfter && r > SPAWN.tankRollAbove) kind = 'tank';
+  if (t > SPAWN.runnerAfter && r < SPAWN.runnerRollBelow) kind = 'runner';
+  if (t > SPAWN.tankAfter && r > SPAWN.tankRollAbove) kind = 'tank';
+  if (state.extraEnemies && kind === 'grunt') {
+    if (t > SPAWN.dasherAfter && r >= SPAWN.runnerRollBelow && r < SPAWN.dasherRollBelow) {
+      kind = 'dasher';
+    } else if (
+      t > SPAWN.spitterAfter &&
+      r >= SPAWN.spitterRollFrom &&
+      aliveOfKind(state, 'spitter') < SPAWN.maxSpitters
+    ) {
+      kind = 'spitter';
+    }
+  }
   return kind;
 }
 
@@ -136,10 +176,9 @@ export function updateEnemies(state: SimState): void {
     if (e.flash > 0) e.flash -= DT;
     if (e.contactCooldownTicks > 0) e.contactCooldownTicks--;
 
-    const d = Math.hypot(e.x - p.x, e.y - p.y);
-    if (d > e.radius + PLAYER.radius - ENEMY.chaseStopOverlap) {
-      moveToward(e, p.x, p.y, e.speed, DT);
-    }
+    if (e.kind === 'dasher') updateDasher(state, e);
+    else if (e.kind === 'spitter') updateSpitter(state, e);
+    else chase(e, p);
 
     for (const o of enemies) {
       if (o === e || o.dead) continue;
@@ -161,8 +200,99 @@ export function updateEnemies(state: SimState): void {
       e.contactCooldownTicks = CONTACT_COOLDOWN_TICKS;
       p.hp -= e.damage;
       state.stats.damageTaken += e.damage;
+      // A lunge can land at most once: the contact cooldown outlasts it.
+      if (e.mode === 'dash') state.stats.dodgeFails++;
       p.hurt = PLAYER.hurtFlash;
       emit(state, 'damage', p.x, p.y - 26, e.damage);
     }
+  }
+}
+
+/** Walks straight at the player, stopping when touching. */
+function chase(e: Enemy, p: Player): void {
+  const d = Math.hypot(e.x - p.x, e.y - p.y);
+  if (d > e.radius + PLAYER.radius - ENEMY.chaseStopOverlap) {
+    moveToward(e, p.x, p.y, e.speed, DT);
+  }
+}
+
+/** Points the enemy's aim at the player (keeps the old aim if they overlap exactly). */
+function aimAtPlayer(e: Enemy, p: Player): number {
+  const dx = p.x - e.x;
+  const dy = p.y - e.y;
+  const d = Math.hypot(dx, dy);
+  if (d > 0.001) {
+    e.aimX = dx / d;
+    e.aimY = dy / d;
+  }
+  return d;
+}
+
+/** Chase, then: wind-up (lane locked) -> lunge -> recover -> cooldown. */
+function updateDasher(state: SimState, e: Enemy): void {
+  const p = state.player;
+  if (e.abilityTicks > 0) e.abilityTicks--;
+  switch (e.mode) {
+    case 'move': {
+      const d = Math.hypot(p.x - e.x, p.y - e.y);
+      if (e.abilityTicks <= 0 && d <= DASHER.triggerDistance) {
+        aimAtPlayer(e, p);
+        e.mode = 'windup';
+        e.modeTicks = DASH_WINDUP_TICKS;
+        emit(state, 'dashWindup', e.x, e.y);
+      } else {
+        aimAtPlayer(e, p);
+        chase(e, p);
+      }
+      break;
+    }
+    case 'windup':
+      if (--e.modeTicks <= 0) {
+        e.mode = 'dash';
+        e.modeTicks = DASH_TICKS;
+        state.stats.dodgeChances++;
+      }
+      break;
+    case 'dash':
+      e.x += e.aimX * DASHER.dashSpeed * DT;
+      e.y += e.aimY * DASHER.dashSpeed * DT;
+      if (--e.modeTicks <= 0) {
+        e.mode = 'recover';
+        e.modeTicks = DASH_RECOVER_TICKS;
+      }
+      break;
+    case 'recover':
+      if (--e.modeTicks <= 0) {
+        e.mode = 'move';
+        e.abilityTicks = DASH_COOLDOWN_TICKS;
+      }
+      break;
+  }
+}
+
+/** Keeps just outside attack range; stands still to aim, then fires a bolt. */
+function updateSpitter(state: SimState, e: Enemy): void {
+  const p = state.player;
+  if (e.abilityTicks > 0) e.abilityTicks--;
+  const d = aimAtPlayer(e, p);
+  if (e.mode === 'windup') {
+    if (--e.modeTicks <= 0) {
+      fireBolt(state, e);
+      emit(state, 'enemyShot', e.x, e.y);
+      e.mode = 'move';
+      e.abilityTicks = SPIT_COOLDOWN_TICKS;
+    }
+    return;
+  }
+  if (e.abilityTicks <= 0 && d <= SPITTER.fireRange) {
+    e.mode = 'windup';
+    e.modeTicks = SPIT_WINDUP_TICKS;
+    return;
+  }
+  if (d > SPITTER.preferredDistance + SPITTER.holdBand) {
+    moveToward(e, p.x, p.y, e.speed, DT);
+  } else if (d < SPITTER.preferredDistance - SPITTER.holdBand) {
+    // Back straight away from the player (walls and pillars stop it).
+    moveToward(e, e.x - e.aimX * 100, e.y - e.aimY * 100, e.speed, DT);
   }
 }
