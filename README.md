@@ -93,6 +93,11 @@ newest 20 are kept per difficulty, in your browser): a small trend line for scor
 for kite efficiency, this run's change against your average, and each run's value on
 hover.
 
+At the top of the results, a **coaching tip** points at the weakest part of the run:
+cancelled autos, click accuracy, kiting, attack uptime, or getting caught early. A stat
+only counts once there's enough data to judge it (for example at least 5 target clicks
+for accuracy).
+
 ## Project layout
 
 ```

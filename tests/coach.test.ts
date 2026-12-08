@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { coachingTip } from '../src/coach';
+import type { StatsSummary } from '../src/sim';
+
+/** A strong, clean run; each test makes one thing worse. */
+const good = (patch: Partial<StatsSummary> = {}): StatsSummary => ({
+  timeSurvived: 60,
+  kills: 25,
+  shots: 45,
+  targetClicks: 30,
+  accuracy: 93,
+  kiteEfficiency: 72,
+  uptime: 80,
+  cancels: 1,
+  damageTaken: 20,
+  apm: 120,
+  ...patch,
+});
+
+describe('coaching tip', () => {
+  it('praises a clean run', () => {
+    expect(coachingTip(good(), true).area).toBe('none');
+  });
+
+  it('many cancels -> wait for the gold arc', () => {
+    const tip = coachingTip(good({ cancels: 12 }), true);
+    expect(tip.area).toBe('cancels');
+    expect(tip.text).toMatch(/gold arc/);
+    expect(tip.text).toMatch(/12 autos/);
+  });
+
+  it('low accuracy -> aim tip', () => {
+    expect(coachingTip(good({ accuracy: 45 }), true).area).toBe('accuracy');
+  });
+
+  it('standing still between autos -> kiting tip', () => {
+    expect(coachingTip(good({ kiteEfficiency: 12 }), true).area).toBe('kiting');
+  });
+
+  it('low uptime -> stay in range', () => {
+    expect(coachingTip(good({ uptime: 25 }), true).area).toBe('uptime');
+  });
+
+  it('caught early -> survival tip, even with good mechanics', () => {
+    const tip = coachingTip(good({ timeSurvived: 14 }), false);
+    expect(tip.area).toBe('survival');
+    expect(tip.text).toMatch(/14s/);
+  });
+
+  it('picks the worst of several weak areas', () => {
+    expect(coachingTip(good({ accuracy: 70, kiteEfficiency: 5 }), true).area).toBe('kiting');
+    expect(coachingTip(good({ accuracy: 30, kiteEfficiency: 45 }), true).area).toBe('accuracy');
+  });
+
+  it('ignores stats with too little data to judge', () => {
+    const tiny = good({ targetClicks: 2, accuracy: 0, shots: 1, kiteEfficiency: 0, cancels: 1 });
+    expect(coachingTip(tiny, true).area).toBe('none');
+  });
+});

@@ -1,4 +1,5 @@
 import type { DifficultyKey } from '../config';
+import { coachingTip } from '../coach';
 import type { RunRecord } from '../history';
 import type { StatsSummary } from '../sim';
 import { byId, setVisible } from './dom';
@@ -26,6 +27,7 @@ export class ResultsOverlay {
   private readonly root = byId('over');
   private readonly title = byId('overTitle');
   private readonly box = byId('statsBox');
+  private readonly coach = byId('coachTip');
   private readonly trends = byId('trendBox');
 
   constructor(onAgain: () => void, onMenu: () => void) {
@@ -48,6 +50,10 @@ export class ResultsOverlay {
       tile(s.damageTaken, 'Damage taken') +
       tile(s.apm, 'APM');
     this.showTrends(r);
+    const tip = coachingTip(s, r.survived);
+    const label = document.createElement('b');
+    label.textContent = tip.area === 'none' ? 'Nice: ' : 'Coach: ';
+    this.coach.replaceChildren(label, tip.text);
     setVisible(this.root, true);
   }
 

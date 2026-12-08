@@ -1,0 +1,97 @@
+// Picks one coaching tip for the results screen from the run's weakest area.
+// Pure (no DOM), so the choice is unit-tested.
+
+import { RUN } from './config';
+import type { StatsSummary } from './sim';
+
+export type CoachArea = 'cancels' | 'accuracy' | 'kiting' | 'uptime' | 'survival' | 'none';
+
+export interface CoachTip {
+  area: CoachArea;
+  text: string;
+}
+
+/** Below this, nothing is weak enough to single out. */
+const MIN_SEVERITY = 0.15;
+
+const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+interface Candidate {
+  area: CoachArea;
+  /** 0 = fine, 1 = the main thing to fix. */
+  severity: number;
+  text: string;
+}
+
+export function coachingTip(s: StatsSummary, survived: boolean): CoachTip {
+  const candidates: Candidate[] = [];
+
+  // Cancelled autos: share of attacks started that were thrown away.
+  const started = s.shots + s.cancels;
+  if (s.cancels >= 2 && started > 0) {
+    candidates.push({
+      area: 'cancels',
+      severity: clamp01((s.cancels / started - 0.08) / 0.25),
+      text:
+        `You cancelled ${plural(s.cancels, 'auto', 'autos')}. Wait for the gold arc to finish ` +
+        'before moving: the moment the shot leaves, you are free to walk.',
+    });
+  }
+
+  // Target-click accuracy, once there are enough clicks to judge.
+  if (s.targetClicks >= 5) {
+    candidates.push({
+      area: 'accuracy',
+      severity: clamp01((85 - s.accuracy) / 50),
+      text:
+        `Only ${s.accuracy}% of your target clicks landed on an enemy. Aim for the middle ` +
+        'of the circle rather than its edge, or use attack-move when enemies bunch up.',
+    });
+  }
+
+  // Kite efficiency: standing still between autos.
+  if (s.shots >= 3) {
+    candidates.push({
+      area: 'kiting',
+      severity: clamp01((55 - s.kiteEfficiency) / 45),
+      text:
+        `You were moving for only ${s.kiteEfficiency}% of the time between autos. After each ` +
+        'shot fires, step away from the closest enemy, then attack again when the bar under ' +
+        'you fills.',
+    });
+  }
+
+  // Attack uptime: running too much, or too far, to keep attacking.
+  if (s.timeSurvived >= 10) {
+    candidates.push({
+      area: 'uptime',
+      severity: clamp01((65 - s.uptime) / 50),
+      text:
+        `Your attack uptime was ${s.uptime}%. Stay close enough to shoot and re-target as ` +
+        'soon as the bar under you fills, instead of running further than you need to.',
+    });
+  }
+
+  // Getting caught early outweighs everything else.
+  if (!survived) {
+    candidates.push({
+      area: 'survival',
+      severity: clamp01(0.3 + 0.7 * (1 - s.timeSurvived / RUN.duration)),
+      text:
+        `You were caught after ${s.timeSurvived.toFixed(0)}s. Kite toward open space, away ` +
+        'from pillars and corners, and keep every enemy in front of you.',
+    });
+  }
+
+  let best: Candidate | null = null;
+  for (const c of candidates) if (!best || c.severity > best.severity) best = c;
+  if (best && best.severity >= MIN_SEVERITY) return { area: best.area, text: best.text };
+
+  return {
+    area: 'none',
+    text: survived
+      ? 'Clean run: few cancels, accurate clicks and steady kiting. Try a harder difficulty, or beat your best score.'
+      : 'Solid mechanics. Keep moving between every auto to stay out of reach for the full minute.',
+  };
+}

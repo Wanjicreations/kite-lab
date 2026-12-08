@@ -39,6 +39,9 @@ export interface StatsSummary {
   /** Seconds survived, capped at the run length. */
   timeSurvived: number;
   kills: number;
+  shots: number;
+  /** Clean enemy right-clicks plus near-misses: the clicks accuracy is measured on. */
+  targetClicks: number;
   /** Clean enemy right-clicks / (clean + near-misses), %. */
   accuracy: number;
   /** Share of between-autos time spent moving, %. */
@@ -57,6 +60,8 @@ export function summarize(stats: Stats, tick: number): StatsSummary {
   return {
     timeSurvived: t,
     kills: stats.kills,
+    shots: stats.shots,
+    targetClicks: stats.clean + stats.nearMiss,
     accuracy: pct(stats.clean, stats.clean + stats.nearMiss),
     kiteEfficiency: pct(stats.betweenAutoMovingTicks, stats.betweenAutoTicks),
     uptime: Math.min(100, pct(stats.shots * ATTACK_INTERVAL, t)),
