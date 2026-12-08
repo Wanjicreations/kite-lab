@@ -1,15 +1,17 @@
 import { RUN, RUN_TICKS, TICK_HZ } from '../config';
 import { applyCommand, type Command } from './commands';
 import { updateBolts } from './bolts';
+import { updateDodge } from './dodge';
 import { emit } from './emit';
 import { updateEnemies, updateSpawner } from './enemies';
 import { recycleInPlace } from './math';
 import { updatePlayer } from './player';
 import { updateProjectiles } from './projectiles';
-import type { Bolt, Enemy, Projectile, SimState } from './state';
+import type { Blast, Bolt, Enemy, Projectile, SimState } from './state';
 
 const enemyGone = (e: Enemy): boolean => e.dead;
 const boltGone = (b: Bolt): boolean => b.done;
+const blastGone = (b: Blast): boolean => b.done;
 const projectileGone = (p: Projectile): boolean => p.done;
 
 function savePrevious(state: SimState): void {
@@ -45,8 +47,12 @@ export function stepSim(state: SimState, commands: readonly Command[] = []): voi
   state.time = state.tick / TICK_HZ;
 
   updatePlayer(state);
-  updateSpawner(state);
-  updateEnemies(state);
+  if (state.mode === 'dodge') {
+    updateDodge(state);
+  } else {
+    updateSpawner(state);
+    updateEnemies(state);
+  }
   updateProjectiles(state);
   updateBolts(state);
 
@@ -59,6 +65,7 @@ export function stepSim(state: SimState, commands: readonly Command[] = []): voi
   recycleInPlace(state.projectiles, state.projectilePool, projectileGone);
   recycleInPlace(state.enemies, state.enemyPool, enemyGone);
   recycleInPlace(state.bolts, state.boltPool, boltGone);
+  recycleInPlace(state.blasts, state.blastPool, blastGone);
 
   if (p.hp <= 0) {
     p.hp = 0;

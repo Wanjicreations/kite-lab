@@ -27,6 +27,7 @@ export class Menu {
   private readonly mode = byId('optMode', HTMLSelectElement);
   private readonly map = byId('optMap', HTMLSelectElement);
   private readonly blurb = byId('modeBlurb');
+  private readonly tip = byId('menuTip');
   private readonly summary = byId('optSummary');
 
   constructor(onStart: () => void, onSettings: () => void, onChoice: (c: MenuChoice) => void) {
@@ -52,6 +53,7 @@ export class Menu {
     this.mode.value = s.mode;
     this.map.value = s.map;
     this.blurb.textContent = MODES[s.mode].blurb;
+    setVisible(this.tip, MODES[s.mode].attacks);
     this.diff.value = s.difficulty;
     for (const el of this.root.querySelectorAll<HTMLElement>('[data-key]')) {
       el.textContent = keyLabel(s.keys[el.dataset.key as KeyAction]);

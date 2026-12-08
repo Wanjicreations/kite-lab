@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coachingTip } from '../src/coach';
+import { coachingTip, dodgeTip } from '../src/coach';
 import type { StatsSummary } from '../src/sim';
 
 /** A strong, clean run; each test makes one thing worse. */
@@ -16,6 +16,7 @@ const good = (patch: Partial<StatsSummary> = {}): StatsSummary => ({
   apm: 120,
   dodgeChances: 0,
   dodged: 0,
+  dodgeHits: 0,
   ...patch,
 });
 
@@ -67,5 +68,24 @@ describe('coaching tip', () => {
   it('ignores stats with too little data to judge', () => {
     const tiny = good({ targetClicks: 2, accuracy: 0, shots: 1, kiteEfficiency: 0, cancels: 1 });
     expect(coachingTip(tiny, true).area).toBe('none');
+  });
+});
+
+describe('skillshot-dodge tip', () => {
+  const dodge = (patch: Partial<StatsSummary>) =>
+    good({ dodgeChances: 40, dodgeHits: 2, dodged: 95, apm: 90, ...patch });
+
+  it('praises a clean run', () => {
+    expect(dodgeTip(dodge({}), true).area).toBe('none');
+  });
+
+  it('points at shots that got through', () => {
+    const tip = dodgeTip(dodge({ dodgeHits: 14, dodged: 65 }), true);
+    expect(tip.area).toBe('dodging');
+    expect(tip.text).toContain('14 of 40');
+  });
+
+  it('puts an early death first', () => {
+    expect(dodgeTip(dodge({ timeSurvived: 20, dodged: 50 }), false).area).toBe('survival');
   });
 });

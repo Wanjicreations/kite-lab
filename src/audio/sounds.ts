@@ -2,7 +2,8 @@
 // Each function schedules one short sound on any BaseAudioContext, so the same
 // code also renders offline (for checking levels without speakers).
 
-export type SoundKind = 'fire' | 'hit' | 'kill' | 'cancel' | 'damage' | 'lunge' | 'spit' | 'block';
+export type SoundKind =
+  'fire' | 'hit' | 'kill' | 'cancel' | 'damage' | 'lunge' | 'spit' | 'block' | 'mark' | 'boom';
 
 const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
 
@@ -114,6 +115,14 @@ export function playSound(ctx: BaseAudioContext, out: AudioNode, kind: SoundKind
       break;
     case 'block': // soft tap on stone
       burst(ctx, out, t, 'lowpass', 900, 0.05, 0.14);
+      break;
+    case 'mark': // high double tick: "a circle just appeared"
+      tone(ctx, out, t, 'sine', 1500, 1500, 0.04, 0.12);
+      tone(ctx, out, t + 0.06, 'sine', 1500, 1500, 0.04, 0.12);
+      break;
+    case 'boom': // muffled thud as a blast lands
+      tone(ctx, out, t, 'sine', 110, 40, 0.22, 0.3);
+      burst(ctx, out, t, 'lowpass', 400, 0.18, 0.22);
       break;
   }
 }

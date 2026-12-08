@@ -128,6 +128,42 @@ export const SPITTER = {
   boltLife: 2.2,
 } as const;
 
+/**
+ * Skillshot-dodge mode: casters on the arena edge fire line skillshots, and ground
+ * blasts land where you are heading. Not in the prototype.
+ */
+export const DODGE = {
+  /** Seconds before the first cast. */
+  firstCast: 1.2,
+  /** Seconds between casts at the start, the floor, and the ramp per second of run time. */
+  startInterval: 1.5,
+  minInterval: 0.5,
+  rampPerSecond: 0.017,
+  /**
+   * How far ahead casters aim, as a share of where your current velocity takes you
+   * by the time the shot arrives (0 = at you, 1 = perfect lead).
+   */
+  lead: { easy: 0, normal: 0.45, hard: 0.75 },
+  /** Thin, fast line skillshot. */
+  bolt: { windup: 0.45, speed: 560, radius: 9, damage: 10 },
+  /** Wide, slow line skillshot (from waveAfter seconds). */
+  wave: { windup: 0.65, speed: 300, radius: 28, damage: 15 },
+  waveAfter: 15,
+  /** Roll above this (after waveAfter) casts a wave instead of a bolt. */
+  waveRollAbove: 0.72,
+  /** Ground blast: a circle that lands after `delay` seconds (from blastAfter seconds). */
+  blast: { radius: 75, delay: 0.85, damage: 18 },
+  blastAfter: 8,
+  /** Roll below this (after blastAfter) drops a blast. */
+  blastRollBelow: 0.3,
+  /** Seconds a line skillshot flies before fading (enough to cross the arena). */
+  boltLife: 6,
+  /** Score for every skillshot or blast that misses you. */
+  dodgeScore: 100,
+  /** Casters sit this far inside the playable edge. */
+  casterInset: 14,
+} as const;
+
 export const ENEMY = {
   /** Per-enemy cooldown between contact hits, in seconds. */
   contactCooldown: 0.8,

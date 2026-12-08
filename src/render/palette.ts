@@ -32,6 +32,15 @@ export interface Palette {
   bolt: string;
   boltEdge: string;
   boltTrail: string;
+  // Skillshot dodge
+  caster: string;
+  casterActive: string;
+  shotLaneFill: string;
+  shotLaneEdge: string;
+  shotLaneProgress: string;
+  blastFill: string;
+  blastEdge: string;
+  blastProgress: string;
   // Effects
   moveRing: string;
   attackMoveRing: string;
@@ -76,6 +85,14 @@ export const STANDARD: Readonly<Palette> = {
   bolt: '#ff7ac6',
   boltEdge: '#3a0d24',
   boltTrail: 'rgba(255,122,198,0.35)',
+  caster: '#8b6bd9',
+  casterActive: '#ff9a3c',
+  shotLaneFill: 'rgba(255,154,60,0.08)',
+  shotLaneEdge: 'rgba(255,154,60,0.6)',
+  shotLaneProgress: 'rgba(255,154,60,0.22)',
+  blastFill: 'rgba(255,90,60,0.1)',
+  blastEdge: 'rgba(255,90,60,0.8)',
+  blastProgress: 'rgba(255,90,60,0.28)',
   moveRing: 'rgb(110,255,150)',
   attackMoveRing: 'rgb(255,100,100)',
   attackPop: 'rgb(255,80,80)',
@@ -120,6 +137,14 @@ export const COLORBLIND: Readonly<Palette> = {
   bolt: '#f0e442',
   boltEdge: '#3a3500',
   boltTrail: 'rgba(240,228,66,0.35)',
+  caster: '#cc79a7',
+  casterActive: '#f0e442',
+  shotLaneFill: 'rgba(230,159,0,0.1)',
+  shotLaneEdge: 'rgba(230,159,0,0.75)',
+  shotLaneProgress: 'rgba(230,159,0,0.28)',
+  blastFill: 'rgba(213,94,0,0.12)',
+  blastEdge: 'rgba(213,94,0,0.9)',
+  blastProgress: 'rgba(213,94,0,0.32)',
   moveRing: 'rgb(86,180,233)',
   attackMoveRing: 'rgb(213,94,0)',
   attackPop: 'rgb(255,255,255)',

@@ -61,6 +61,8 @@ export interface StatsSummary {
   dodgeChances: number;
   /** Share of those that missed you, %. */
   dodged: number;
+  /** Of those, the ones that hit you. */
+  dodgeHits: number;
 }
 
 export const pct = (a: number, b: number): number => (b > 0 ? Math.round((a / b) * 100) : 0);
@@ -85,5 +87,6 @@ export function summarize(
     apm: t > 0 ? Math.round(stats.actions / (t / 60)) : 0,
     dodgeChances: stats.dodgeChances,
     dodged: pct(Math.max(0, stats.dodgeChances - stats.dodgeFails), stats.dodgeChances),
+    dodgeHits: stats.dodgeFails,
   };
 }

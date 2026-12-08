@@ -2,11 +2,11 @@
 // target ring pop, floating damage / score numbers, "auto cancelled".
 // Fixed-size pool, so spawning effects never allocates.
 
-import { FX_LIFETIME } from '../config';
+import { DODGE, FX_LIFETIME } from '../config';
 import type { SimEvent } from '../sim';
 import { STANDARD, type Palette } from './palette';
 
-type FxKind = 'move' | 'amove' | 'atk' | 'miss' | 'cancel' | 'dmg' | 'kill' | 'puff';
+type FxKind = 'move' | 'amove' | 'atk' | 'miss' | 'cancel' | 'dmg' | 'kill' | 'puff' | 'boom';
 
 interface Fx {
   active: boolean;
@@ -18,6 +18,7 @@ interface Fx {
 }
 
 const POOL_SIZE = 128;
+const BLAST_R = DODGE.blast.radius;
 const FONT_NUMBER = 'bold 16px system-ui,sans-serif';
 const FONT_CANCEL = 'bold 13px system-ui,sans-serif';
 
@@ -78,6 +79,9 @@ export class FxSystem {
         case 'boltBlocked':
           this.add('puff', ev.x, ev.y, 0);
           break;
+        case 'blastLanded':
+          this.add('boom', ev.x, ev.y, 0);
+          break;
         default:
           break;
       }
@@ -116,6 +120,16 @@ export class FxSystem {
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(f.x, f.y, 4 + 10 * kk, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (f.kind === 'boom') {
+        // A blast landing: a quick flash that fades outward from its circle.
+        if (k > 0.4) continue;
+        const kk = k / 0.4;
+        ctx.globalAlpha = 1 - kk;
+        ctx.strokeStyle = this.palette.blastEdge;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, BLAST_R + 18 * kk, 0, Math.PI * 2);
         ctx.stroke();
       } else if (f.kind === 'miss') {
         if (k > 0.5) continue;

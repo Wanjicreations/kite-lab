@@ -1,9 +1,10 @@
 // Draws the world from sim state. Read-only: never mutates the state.
 // Positions are interpolated between the previous and current tick by `alpha`.
 
-import { DASHER, PLAYER, SPITTER, secondsToTicks } from '../config';
+import { DASHER, DODGE, PLAYER, SPITTER, secondsToTicks } from '../config';
 import type { Viewport } from '../core/viewport';
 import type { MapDef } from '../maps/types';
+import { MODES } from '../modes';
 import type { Enemy, SimState } from '../sim';
 import { ArenaLayer } from './arena-layer';
 import type { FxSystem } from './fx';
@@ -20,6 +21,8 @@ const DASH_WINDUP_TICKS = secondsToTicks(DASHER.windup);
 const SPIT_WINDUP_TICKS = secondsToTicks(SPITTER.windup);
 /** Length of a spitter's aim line while it winds up. */
 const AIM_LINE = 170;
+/** Skillshot dodge: lanes are drawn this long and clipped to the arena. */
+const LANE_LENGTH = 2000;
 
 const TAU = Math.PI * 2;
 const DASH = [6, 8];
@@ -84,7 +87,8 @@ export class Renderer {
     const py = lerp(p.prevY, p.y, alpha);
 
     const pal = this.palette;
-    if (opts.showRange) {
+    const attacks = MODES[s.mode].attacks;
+    if (opts.showRange && attacks) {
       ctx.strokeStyle = pal.range;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -104,6 +108,7 @@ export class Renderer {
     }
 
     fx.drawUnder(ctx);
+    if (s.mode === 'dodge') this.drawDodgeWarnings(s);
     const enemies = s.enemies;
     for (let i = 0; i < enemies.length; i++) {
       if (enemies[i].mode === 'windup') this.drawTelegraph(enemies[i], alpha);
@@ -114,7 +119,8 @@ export class Renderer {
     }
     this.drawProjectiles(s, alpha);
     this.drawBolts(s, alpha);
-    this.drawPlayer(s, alpha);
+    if (s.mode === 'dodge') this.drawCasters(s);
+    this.drawPlayer(s, alpha, attacks);
     fx.drawOver(ctx);
     drawHud(ctx, s, map, opts, pal);
   }
@@ -253,12 +259,93 @@ export class Renderer {
     }
   }
 
+  /** Skillshot dodge: blast circles and the lanes of casters winding up. */
+  private drawDodgeWarnings(s: SimState): void {
+    const ctx = this.ctx;
+    const pal = this.pal;
+    const blasts = s.blasts;
+    for (let i = 0; i < blasts.length; i++) {
+      const b = blasts[i];
+      const k = 1 - b.delayTicks / b.totalTicks;
+      ctx.fillStyle = pal.blastFill;
+      ctx.strokeStyle = pal.blastEdge;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      // Grows from the centre; full = it lands.
+      ctx.fillStyle = pal.blastProgress;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r * k, 0, TAU);
+      ctx.fill();
+    }
+
+    const b = this.map.bounds;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(b.x, b.y, b.w, b.h);
+    ctx.clip();
+    const casters = s.casters;
+    for (let i = 0; i < casters.length; i++) {
+      const c = casters[i];
+      if (c.windupTicks === 0) continue;
+      const k = 1 - c.windupTicks / c.windupTotal;
+      const w = c.skill === 'wave' ? DODGE.wave.radius : DODGE.bolt.radius;
+      const ax = c.aimX;
+      const ay = c.aimY;
+      const len = LANE_LENGTH;
+      ctx.beginPath();
+      ctx.moveTo(c.x - ay * w, c.y + ax * w);
+      ctx.lineTo(c.x + ax * len - ay * w, c.y + ay * len + ax * w);
+      ctx.lineTo(c.x + ax * len + ay * w, c.y + ay * len - ax * w);
+      ctx.lineTo(c.x + ay * w, c.y - ax * w);
+      ctx.closePath();
+      ctx.fillStyle = pal.shotLaneFill;
+      ctx.fill();
+      ctx.strokeStyle = pal.shotLaneEdge;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      const f = len * k;
+      ctx.beginPath();
+      ctx.moveTo(c.x - ay * w, c.y + ax * w);
+      ctx.lineTo(c.x + ax * f - ay * w, c.y + ay * f + ax * w);
+      ctx.lineTo(c.x + ax * f + ay * w, c.y + ay * f - ax * w);
+      ctx.lineTo(c.x + ay * w, c.y - ax * w);
+      ctx.closePath();
+      ctx.fillStyle = pal.shotLaneProgress;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /** Skillshot dodge: the casters on the arena edge (diamonds; lit while winding up). */
+  private drawCasters(s: SimState): void {
+    const ctx = this.ctx;
+    const casters = s.casters;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+    for (let i = 0; i < casters.length; i++) {
+      const c = casters[i];
+      const r = c.windupTicks > 0 ? 13 : 10;
+      ctx.fillStyle = c.windupTicks > 0 ? this.pal.casterActive : this.pal.caster;
+      ctx.beginPath();
+      ctx.moveTo(c.x, c.y - r);
+      ctx.lineTo(c.x + r, c.y);
+      ctx.lineTo(c.x, c.y + r);
+      ctx.lineTo(c.x - r, c.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
   private drawBolts(s: SimState, alpha: number): void {
     const ctx = this.ctx;
-    const r = SPITTER.boltRadius;
     const bolts = s.bolts;
     for (let i = 0; i < bolts.length; i++) {
       const b = bolts[i];
+      const r = b.r;
       const x = lerp(b.prevX, b.x, alpha);
       const y = lerp(b.prevY, b.y, alpha);
       // Short trail behind the bolt shows which way it is flying.
@@ -291,7 +378,7 @@ export class Renderer {
   }
 
   /** Interpolates its own position: passing fresh doubles in would box them every frame. */
-  private drawPlayer(s: SimState, alpha: number): void {
+  private drawPlayer(s: SimState, alpha: number, attacks: boolean): void {
     const ctx = this.ctx;
     const p = s.player;
     const x = lerp(p.prevX, p.x, alpha);
@@ -325,6 +412,7 @@ export class Renderer {
       ctx.stroke();
     }
 
+    if (!attacks) return;
     // Attack-timer bar under the player.
     const bw = 46;
     ctx.fillStyle = 'rgba(0,0,0,0.5)';

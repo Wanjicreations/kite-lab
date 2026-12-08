@@ -108,3 +108,39 @@ export function coachingTip(s: StatsSummary, survived: boolean): CoachTip {
       : 'Solid mechanics. Keep moving between every auto to stay out of reach for the full minute.',
   };
 }
+
+/** Skillshot-dodge mode: how many shots got through, and whether you lasted. */
+export function dodgeTip(s: StatsSummary, survived: boolean): CoachTip {
+  if (!survived && s.timeSurvived < RUN.duration * 0.5) {
+    return {
+      area: 'survival',
+      text:
+        `You went down after ${s.timeSurvived.toFixed(0)}s. Don't wait for shots to come ` +
+        'close: move as soon as a lane or circle appears, and keep a pillar between you and ' +
+        'the casters when you can.',
+    };
+  }
+  if (s.dodgeChances >= 5 && s.dodged < 80) {
+    return {
+      area: 'dodging',
+      text:
+        `${s.dodgeHits} of ${s.dodgeChances} shots hit you. Casters aim where you are heading, ` +
+        'so change direction when a lane lights up instead of running in a straight line, ' +
+        'and leave blast circles by the shortest way out.',
+    };
+  }
+  if (s.apm > 0 && s.apm < 40) {
+    return {
+      area: 'dodging',
+      text:
+        `Only ${s.apm} move clicks a minute. Short, frequent clicks let you react to the ` +
+        'next shot; one long walk across the arena is easy to predict.',
+    };
+  }
+  return {
+    area: 'none',
+    text: survived
+      ? `Clean dodging: ${s.dodged}% of shots missed you. Try a harder difficulty, where casters aim further ahead.`
+      : 'Good dodging for most of the run. Keep moving in short steps to last the full minute.',
+  };
+}

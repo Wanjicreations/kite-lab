@@ -1,7 +1,7 @@
 // What the results screen shows for each mode: the stat tiles, the headline
 // percentage tracked in the history, and the coaching tip. Pure (no DOM).
 
-import { coachingTip, type CoachTip } from './coach';
+import { coachingTip, dodgeTip, type CoachTip } from './coach';
 import type { ModeKey } from './modes';
 import type { StatsSummary } from './sim';
 
@@ -16,6 +16,8 @@ export function focusOf(mode: ModeKey, s: StatsSummary): number {
   switch (mode) {
     case 'kite':
       return s.kiteEfficiency;
+    case 'dodge':
+      return s.dodged;
   }
 }
 
@@ -50,6 +52,19 @@ export function resultTiles(mode: ModeKey, s: StatsSummary): Tile[] {
             ]
           : []),
       ];
+    case 'dodge':
+      return [
+        {
+          value: `${s.dodged}%`,
+          label: 'Dodged',
+          hint: 'Skillshots and blasts that missed you',
+        },
+        { value: `${s.timeSurvived.toFixed(1)}s`, label: 'Survived' },
+        { value: s.dodgeChances - s.dodgeHits, label: 'Shots dodged' },
+        { value: s.dodgeHits, label: 'Hits taken' },
+        { value: s.damageTaken, label: 'Damage taken' },
+        { value: s.apm, label: 'APM', hint: 'Move clicks per minute' },
+      ];
   }
 }
 
@@ -57,5 +72,7 @@ export function modeTip(mode: ModeKey, s: StatsSummary, survived: boolean): Coac
   switch (mode) {
     case 'kite':
       return coachingTip(s, survived);
+    case 'dodge':
+      return dodgeTip(s, survived);
   }
 }

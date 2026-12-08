@@ -3,7 +3,7 @@
 
 import type { DifficultyKey } from './config';
 
-export type ModeKey = 'kite';
+export type ModeKey = 'kite' | 'dodge';
 
 export interface ModeDef {
   readonly key: ModeKey;
@@ -12,6 +12,8 @@ export interface ModeDef {
   readonly blurb: string;
   /** The player can be hurt and caught (shows the HP bar, "Survived" / "caught" titles). */
   readonly hasHp: boolean;
+  /** The player auto-attacks (shows the range circle, attack timer and wind-up tip). */
+  readonly attacks: boolean;
   /** The headline percentage shown in the results trend, e.g. kite efficiency. */
   readonly focusLabel: string;
 }
@@ -24,12 +26,23 @@ export const MODES: Readonly<Record<ModeKey, ModeDef>> = {
       'Enemies chase you. Auto-attack them, then move between autos so they never reach you. ' +
       'Survive 60 seconds and score as high as you can.',
     hasHp: true,
+    attacks: true,
     focusLabel: 'Kite efficiency',
+  },
+  dodge: {
+    key: 'dodge',
+    name: 'Skillshot dodge',
+    blurb:
+      'Casters on the edge of the arena fire line skillshots and drop ground blasts. Watch ' +
+      'the warnings and step out of the way; pillars block shots. Survive 60 seconds.',
+    hasHp: true,
+    attacks: false,
+    focusLabel: 'Dodged',
   },
 };
 
 /** Modes in menu order. */
-export const MODE_LIST: readonly ModeKey[] = ['kite'];
+export const MODE_LIST: readonly ModeKey[] = ['kite', 'dodge'];
 
 export const DEFAULT_MODE: ModeKey = 'kite';
 

@@ -15,6 +15,8 @@ export type SimEventType =
   | 'dashWindup' // a dasher started showing its lane
   | 'enemyShot' // a spitter released a bolt
   | 'boltBlocked' // a bolt hit a pillar or wall
+  | 'blastWarn' // skillshot dodge: a ground blast was marked
+  | 'blastLanded' // skillshot dodge: a ground blast landed; value = 1 if it hit you
   | 'runEnd'; // value = 1 survived, 0 caught
 
 export interface SimEvent {

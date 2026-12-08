@@ -35,13 +35,26 @@ function timeText(tenths: number): string {
 }
 const scoreText = new NumberText((v) => `Score ${v}`);
 const killsText = new NumberText((v) => `Kills ${v}`);
+const dodgedText = new NumberText((v) => `Dodged ${v}`);
 const hpText = new NumberText((v) => `${v} / ${PLAYER.maxHp}`);
 
 const FONT_BIG = 'bold 20px system-ui,sans-serif';
 const FONT_SMALL = 'bold 12px system-ui,sans-serif';
 const FONT_ARMED = 'bold 14px system-ui,sans-serif';
 
-/** Top bar: time left, score, kills, HP bar, attack-move indicator. Same layout as the prototype. */
+/** The mode's counter next to the score (kiting: kills). */
+function counterText(s: SimState): string {
+  const st = s.stats;
+  switch (s.mode) {
+    case 'kite':
+      return killsText.get(st.kills);
+    case 'dodge':
+      return dodgedText.get(st.dodgeChances - st.dodgeFails);
+  }
+}
+
+/** Top bar: time left, score, the mode's counter, HP bar, attack-move indicator.
+ *  Same layout as the prototype. */
 export function drawHud(
   ctx: CanvasRenderingContext2D,
   s: SimState,
@@ -62,7 +75,7 @@ export function drawHud(
   ctx.fillStyle = '#c89b3c';
   ctx.fillText(scoreText.get(s.score), ax + 100, 37);
   ctx.fillStyle = '#e6edf3';
-  ctx.fillText(killsText.get(s.stats.kills), ax + 250, 37);
+  ctx.fillText(counterText(s), ax + 250, 37);
 
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.fillRect(ax + 350, 22, 160, 16);

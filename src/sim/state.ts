@@ -1,5 +1,6 @@
 import {
   DIFFICULTIES,
+  DODGE,
   PLAYER,
   SPAWN,
   attackTiming,
@@ -13,6 +14,31 @@ import { ARENA } from '../maps/arena';
 import type { MapDef } from '../maps/types';
 import type { ModeKey } from '../modes';
 import { createStats, type Stats } from './stats';
+
+/** Eight casters: three along the top and bottom edges, one on each side. */
+function createCasters(map: MapDef): Caster[] {
+  const b = map.bounds;
+  const i = DODGE.casterInset;
+  const spots: [number, number][] = [
+    [b.x + b.w * 0.25, b.y + i],
+    [b.x + b.w * 0.5, b.y + i],
+    [b.x + b.w * 0.75, b.y + i],
+    [b.x + b.w * 0.25, b.y + b.h - i],
+    [b.x + b.w * 0.5, b.y + b.h - i],
+    [b.x + b.w * 0.75, b.y + b.h - i],
+    [b.x + i, b.y + b.h * 0.5],
+    [b.x + b.w - i, b.y + b.h * 0.5],
+  ];
+  return spots.map(([x, y]) => ({
+    x,
+    y,
+    windupTicks: 0,
+    windupTotal: 1,
+    skill: 'bolt',
+    aimX: 1,
+    aimY: 0,
+  }));
+}
 import type { SimEvent } from './events';
 
 export interface Player {
@@ -76,7 +102,8 @@ export interface Enemy {
   aimY: number;
 }
 
-/** A spitter's bolt: flies straight, hits the player, stops at pillars and walls. */
+/** A line skillshot (spitter bolt, or a caster's bolt or wave): flies straight, hits
+ *  the player, stops at pillars and walls. */
 export interface Bolt {
   x: number;
   y: number;
@@ -84,7 +111,36 @@ export interface Bolt {
   prevY: number;
   vx: number;
   vy: number;
+  /** Collision radius. */
+  r: number;
+  damage: number;
   lifeTicks: number;
+  done: boolean;
+}
+
+/** Skillshot-dodge caster: a fixed spot on the arena edge. */
+export type CasterSkill = 'bolt' | 'wave';
+
+export interface Caster {
+  readonly x: number;
+  readonly y: number;
+  /** Ticks left in the wind-up (0 = idle). */
+  windupTicks: number;
+  /** Wind-up length, for drawing the progress. */
+  windupTotal: number;
+  skill: CasterSkill;
+  /** Unit direction, locked when the wind-up starts. */
+  aimX: number;
+  aimY: number;
+}
+
+/** Ground blast: lands after a delay and hurts the player if inside. */
+export interface Blast {
+  x: number;
+  y: number;
+  r: number;
+  delayTicks: number;
+  totalTicks: number;
   done: boolean;
 }
 
@@ -119,8 +175,14 @@ export interface SimState {
   player: Player;
   enemies: Enemy[];
   projectiles: Projectile[];
-  /** Enemy bolts (spitters). */
+  /** Line skillshots (spitters, dodge casters). */
   bolts: Bolt[];
+  /** Skillshot-dodge casters (empty in other modes). */
+  casters: Caster[];
+  /** Skillshot-dodge ground blasts. */
+  blasts: Blast[];
+  /** Skillshot dodge: seconds until the next cast. */
+  castTimer: number;
   /** Seconds until the next spawn attempt. */
   spawnTimer: number;
   nextEnemyId: number;
@@ -142,6 +204,7 @@ export interface SimState {
   enemyPool: Enemy[];
   projectilePool: Projectile[];
   boltPool: Bolt[];
+  blastPool: Blast[];
 }
 
 export interface CreateStateOptions {
@@ -193,6 +256,9 @@ export function createState(opts: CreateStateOptions): SimState {
     enemies: [],
     projectiles: [],
     bolts: [],
+    casters: mode === 'dodge' ? createCasters(map) : [],
+    blasts: [],
+    castTimer: DODGE.firstCast,
     spawnTimer: SPAWN.firstDelay,
     nextEnemyId: 1,
     score: 0,
@@ -206,5 +272,6 @@ export function createState(opts: CreateStateOptions): SimState {
     enemyPool: [],
     projectilePool: [],
     boltPool: [],
+    blastPool: [],
   };
 }
