@@ -2,7 +2,7 @@ import { RUN, RUN_TICKS, TICK_HZ } from '../config';
 import { applyCommand, type Command } from './commands';
 import { emit } from './emit';
 import { updateEnemies, updateSpawner } from './enemies';
-import { compactInPlace } from './math';
+import { recycleInPlace } from './math';
 import { updatePlayer } from './player';
 import { updateProjectiles } from './projectiles';
 import type { Enemy, Projectile, SimState } from './state';
@@ -43,10 +43,15 @@ export function stepSim(state: SimState, commands: readonly Command[] = []): voi
   updateEnemies(state);
   updateProjectiles(state);
 
-  compactInPlace(state.projectiles, projectileGone);
-  compactInPlace(state.enemies, enemyGone);
-
+  // Dead enemies go back to the pool and may be reused by next tick's spawner, so
+  // drop every reference to them now. (Next tick would do exactly this anyway:
+  // a projectile whose target died is discarded, and so is the player's target.)
   const p = state.player;
+  for (const pr of state.projectiles) if (pr.target.dead) pr.done = true;
+  if (p.target && p.target.dead) p.target = null;
+  recycleInPlace(state.projectiles, state.projectilePool, projectileGone);
+  recycleInPlace(state.enemies, state.enemyPool, enemyGone);
+
   if (p.hp <= 0) {
     p.hp = 0;
     state.status = 'lost';

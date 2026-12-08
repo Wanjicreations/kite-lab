@@ -23,12 +23,13 @@ export function moveToward(o: Pos, x: number, y: number, speed: number, dt: numb
   return d;
 }
 
-/** Removes items flagged by `isGone` in place, keeping order. No allocation. */
-export function compactInPlace<T>(arr: T[], isGone: (item: T) => boolean): void {
+/** Removes items flagged by `isGone` in place, keeping order; removed items go into `pool`. */
+export function recycleInPlace<T>(arr: T[], pool: T[], isGone: (item: T) => boolean): void {
   let w = 0;
   for (let r = 0; r < arr.length; r++) {
     const item = arr[r];
-    if (!isGone(item)) arr[w++] = item;
+    if (isGone(item)) pool.push(item);
+    else arr[w++] = item;
   }
   arr.length = w;
 }

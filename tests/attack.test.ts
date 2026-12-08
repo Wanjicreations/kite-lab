@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ATTACK_INTERVAL_TICKS, DT, PLAYER, WINDUP_TICKS } from '../src/config';
 import { inAttackRange, stepSim } from '../src/sim';
-import { attack, dummy, move, quietState, runTicks } from './helpers';
+import { attack, dummy, events, move, quietState, runTicks } from './helpers';
 
 describe('wind-up and cancelling', () => {
   it('moving during the wind-up cancels the auto and resets the attack timer', () => {
@@ -21,7 +21,7 @@ describe('wind-up and cancelling', () => {
     expect(s.stats.shots).toBe(0);
     expect(p.windupTicks).toBe(0);
     expect(p.cooldownTicks).toBe(0);
-    expect(s.events.some((ev) => ev.type === 'cancel')).toBe(true);
+    expect(events(s).some((ev) => ev.type === 'cancel')).toBe(true);
   });
 
   it('moving after the projectile fires does not cancel', () => {
@@ -39,7 +39,7 @@ describe('wind-up and cancelling', () => {
     expect(s.stats.shots).toBe(1);
     // The attack timer keeps running: moving between autos is free.
     expect(p.cooldownTicks).toBe(cooldownBefore - 1);
-    expect(s.events.some((ev) => ev.type === 'cancel')).toBe(false);
+    expect(events(s).some((ev) => ev.type === 'cancel')).toBe(false);
   });
 
   it('re-targeting the same enemy during the wind-up does not cancel', () => {
@@ -71,8 +71,8 @@ describe('attack timer', () => {
     stepSim(s, [attack(e)]);
     for (let i = 0; i < ATTACK_INTERVAL_TICKS * 5; i++) {
       stepSim(s);
-      for (const ev of s.events) if (ev.type === 'fire') fireTicks.push(ev.tick);
-      s.events.length = 0;
+      for (const ev of events(s)) if (ev.type === 'fire') fireTicks.push(ev.tick);
+      s.eventCount = 0;
     }
 
     expect(fireTicks.length).toBeGreaterThanOrEqual(4);

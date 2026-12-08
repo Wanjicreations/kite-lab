@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../src/config';
 import { stepSim } from '../src/sim';
-import { attackMove, distance, dummy, quietState } from './helpers';
+import { attackMove, distance, dummy, events, quietState } from './helpers';
 
 describe('attack-move', () => {
   it('picks the in-range enemy closest to the cursor, ignoring out-of-range ones', () => {
@@ -16,7 +16,7 @@ describe('attack-move', () => {
     expect(p.target).toBe(b);
     expect(p.target).not.toBe(a);
     expect(p.hasDest).toBe(false);
-    expect(s.events.some((ev) => ev.type === 'attackOrder')).toBe(true);
+    expect(events(s).some((ev) => ev.type === 'attackOrder')).toBe(true);
   });
 
   it('with nothing in range, walks and auto-acquires the first enemy that comes into range', () => {
@@ -27,7 +27,7 @@ describe('attack-move', () => {
     stepSim(s, [attackMove(1500, 450)]);
     expect(p.target).toBeNull();
     expect(p.attackMove).toBe(true);
-    expect(s.events.some((ev) => ev.type === 'attackMoveOrder')).toBe(true);
+    expect(events(s).some((ev) => ev.type === 'attackMoveOrder')).toBe(true);
 
     let ticksInRangeUntargeted = 0;
     for (let i = 0; i < 2000 && p.target === null; i++) {

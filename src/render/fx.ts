@@ -20,6 +20,18 @@ const POOL_SIZE = 128;
 const FONT_NUMBER = 'bold 16px system-ui,sans-serif';
 const FONT_CANCEL = 'bold 13px system-ui,sans-serif';
 
+// Number labels are cached: only a handful of distinct values ever occur.
+const labels = new Map<number, string>();
+function label(sign: '-' | '+', v: number): string {
+  const key = sign === '-' ? -v - 1 : v;
+  let s = labels.get(key);
+  if (s === undefined) {
+    s = sign + v;
+    labels.set(key, s);
+  }
+  return s;
+}
+
 export class FxSystem {
   private readonly pool: Fx[] = [];
   private next = 0;
@@ -35,8 +47,9 @@ export class FxSystem {
   }
 
   /** Turns sim events into effects. */
-  consume(events: readonly SimEvent[]): void {
-    for (const ev of events) {
+  consume(events: readonly SimEvent[], count: number): void {
+    for (let i = 0; i < count; i++) {
+      const ev = events[i];
       switch (ev.type) {
         case 'moveOrder':
           this.add('move', ev.x, ev.y, 0);
@@ -114,13 +127,13 @@ export class FxSystem {
           ctx.globalAlpha = 1 - k;
           ctx.fillStyle = 'rgb(255,90,90)';
           ctx.font = FONT_NUMBER;
-          ctx.fillText(`-${f.val}`, f.x, f.y - k * 30);
+          ctx.fillText(label('-', f.val), f.x, f.y - k * 30);
           break;
         case 'kill':
           ctx.globalAlpha = 1 - k;
           ctx.fillStyle = 'rgb(200,155,60)';
           ctx.font = FONT_NUMBER;
-          ctx.fillText(`+${f.val}`, f.x, f.y - 10 - k * 30);
+          ctx.fillText(label('+', f.val), f.x, f.y - 10 - k * 30);
           break;
         case 'cancel':
           ctx.globalAlpha = 1 - k;

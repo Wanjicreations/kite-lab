@@ -85,8 +85,15 @@ export interface SimState {
   holdMove: boolean;
   cursorX: number;
   cursorY: number;
-  /** Events produced by the sim since the consumer last cleared this array. */
+  /**
+   * Event storage. Only the first `eventCount` entries are live; the objects are
+   * reused, so read them before the next clearEvents() and don't keep references.
+   */
   events: SimEvent[];
+  eventCount: number;
+  /** Recycled objects, so steady-state ticks allocate nothing. */
+  enemyPool: Enemy[];
+  projectilePool: Projectile[];
 }
 
 export interface CreateStateOptions {
@@ -135,5 +142,8 @@ export function createState(opts: CreateStateOptions): SimState {
     cursorX: x,
     cursorY: y,
     events: [],
+    eventCount: 0,
+    enemyPool: [],
+    projectilePool: [],
   };
 }

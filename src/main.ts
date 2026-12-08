@@ -10,7 +10,7 @@ import { ARENA } from './maps/arena';
 import { DebugOverlay } from './render/debug';
 import { FxSystem } from './render/fx';
 import { Renderer } from './render/renderer';
-import { createState, enemyAt, stepSim, summarize, type SimState } from './sim';
+import { clearEvents, createState, enemyAt, stepSim, summarize, type SimState } from './sim';
 import { byId } from './ui/dom';
 import { Menu } from './ui/menu';
 import { PauseOverlay } from './ui/pause';
@@ -139,8 +139,8 @@ const loop = startLoop(DT, {
   render: (alpha, frameDt) => {
     const s = state;
     if (s) {
-      fx.consume(s.events);
-      s.events.length = 0;
+      fx.consume(s.events, s.eventCount);
+      clearEvents(s);
       if (s.status !== 'running' && !endHandled) endRun(s);
     }
     fx.update(frameDt);
@@ -189,6 +189,9 @@ if (import.meta.env.DEV) {
       },
       view,
       input,
+      renderer,
+      fx,
+      renderOpts,
     },
   });
 }

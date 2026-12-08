@@ -11,6 +11,9 @@ export class DebugOverlay {
   private filled = 0;
   private lastText = '';
   private sinceText = 0;
+  private font = '';
+  private fontDpr = 0;
+  private textW = 0;
 
   /** Record one frame: real frame time and how many sim ticks ran in it. */
   sample(frameSeconds: number, ticksThisFrame: number): void {
@@ -36,11 +39,18 @@ export class DebugOverlay {
       const avg = sum / this.filled;
       const fps = avg > 0 ? 1000 / avg : 0;
       this.lastText = `${fps.toFixed(0)} FPS  ·  ${avg.toFixed(2)} ms avg  ·  ${worst.toFixed(1)} ms worst  ·  ${(tickSum / this.filled).toFixed(2)} ticks/frame`;
+      this.textW = 0;
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const pad = 8 * dpr;
-    ctx.font = `${12 * dpr}px ui-monospace,Consolas,monospace`;
-    const w = ctx.measureText(this.lastText).width + pad * 2;
+    if (dpr !== this.fontDpr) {
+      this.fontDpr = dpr;
+      this.font = `${12 * dpr}px ui-monospace,Consolas,monospace`;
+      this.textW = 0;
+    }
+    ctx.font = this.font;
+    if (this.textW === 0) this.textW = ctx.measureText(this.lastText).width;
+    const w = this.textW + pad * 2;
     ctx.fillStyle = 'rgba(0,0,0,0.65)';
     ctx.fillRect(canvasW - w - pad, pad, w, 22 * dpr);
     ctx.fillStyle = '#7ee787';

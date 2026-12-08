@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTACT_COOLDOWN_TICKS, DT, ENEMY, ENEMY_TYPES, PLAYER, SPAWN } from '../src/config';
 import { createState, stepSim } from '../src/sim';
-import { distance, dummy, quietState, runTicks } from './helpers';
+import { distance, dummy, events, quietState, runTicks } from './helpers';
 
 describe('enemy contact damage', () => {
   it('respects the 0.8 s per-enemy hit cooldown', () => {
@@ -93,6 +93,6 @@ describe('determinism', () => {
     for (let i = 0; i < 180 * 61 && s.status === 'running'; i++) stepSim(s);
     expect(s.status).toBe('lost');
     expect(s.player.hp).toBe(0);
-    expect(s.events.some((ev) => ev.type === 'runEnd' && ev.value === 0)).toBe(true);
+    expect(events(s).some((ev) => ev.type === 'runEnd' && ev.value === 0)).toBe(true);
   });
 });

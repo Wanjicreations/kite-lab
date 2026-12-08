@@ -5,7 +5,16 @@ import type { Enemy, SimState } from './state';
 
 export function fireProjectile(state: SimState, target: Enemy): void {
   const p = state.player;
-  state.projectiles.push({ x: p.x, y: p.y, prevX: p.x, prevY: p.y, target, done: false });
+  const pr = state.projectilePool.pop();
+  if (pr === undefined) {
+    state.projectiles.push({ x: p.x, y: p.y, prevX: p.x, prevY: p.y, target, done: false });
+    return;
+  }
+  pr.x = pr.prevX = p.x;
+  pr.y = pr.prevY = p.y;
+  pr.target = target;
+  pr.done = false;
+  state.projectiles.push(pr);
 }
 
 /** Homing projectiles: always hit unless the target dies first. */

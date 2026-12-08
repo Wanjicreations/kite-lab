@@ -7,6 +7,30 @@ export interface HudInfo {
   leftClickAttackMove: boolean;
 }
 
+/** Caches the string for a number, so text is only rebuilt when the value changes. */
+class NumberText {
+  private value = NaN;
+  private text = '';
+  constructor(private readonly format: (v: number) => string) {}
+  get(v: number): string {
+    if (v !== this.value) {
+      this.value = v;
+      this.text = this.format(v);
+    }
+    return this.text;
+  }
+}
+
+// Time is keyed in tenths of a second, the precision shown.
+const timeText = new NumberText((tenths) => `${(tenths / 10).toFixed(1)}s`);
+const scoreText = new NumberText((v) => `Score ${v}`);
+const killsText = new NumberText((v) => `Kills ${v}`);
+const hpText = new NumberText((v) => `${v} / ${PLAYER.maxHp}`);
+
+const FONT_BIG = 'bold 20px system-ui,sans-serif';
+const FONT_SMALL = 'bold 12px system-ui,sans-serif';
+const FONT_ARMED = 'bold 14px system-ui,sans-serif';
+
 /** Top bar: time left, score, kills, HP bar, attack-move indicator. Same layout as the prototype. */
 export function drawHud(
   ctx: CanvasRenderingContext2D,
@@ -21,13 +45,13 @@ export function drawHud(
   ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(10,14,20,0.75)';
   ctx.fillRect(ax, 10, 520, 40);
-  ctx.font = 'bold 20px system-ui,sans-serif';
+  ctx.font = FONT_BIG;
   ctx.fillStyle = '#e6edf3';
-  ctx.fillText(`${left.toFixed(1)}s`, ax + 12, 37);
+  ctx.fillText(timeText.get(Math.round(left * 10)), ax + 12, 37);
   ctx.fillStyle = '#c89b3c';
-  ctx.fillText(`Score ${s.score}`, ax + 100, 37);
+  ctx.fillText(scoreText.get(s.score), ax + 100, 37);
   ctx.fillStyle = '#e6edf3';
-  ctx.fillText(`Kills ${s.stats.kills}`, ax + 250, 37);
+  ctx.fillText(killsText.get(s.stats.kills), ax + 250, 37);
 
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.fillRect(ax + 350, 22, 160, 16);
@@ -35,14 +59,14 @@ export function drawHud(
   ctx.fillStyle = hpk > 0.5 ? '#3fb950' : hpk > 0.25 ? '#d29922' : '#f85149';
   ctx.fillRect(ax + 350, 22, 160 * hpk, 16);
   ctx.fillStyle = '#fff';
-  ctx.font = 'bold 12px system-ui,sans-serif';
+  ctx.font = FONT_SMALL;
   ctx.textAlign = 'center';
-  ctx.fillText(`${Math.ceil(p.hp)} / ${PLAYER.maxHp}`, ax + 430, 34);
+  ctx.fillText(hpText.get(Math.ceil(p.hp)), ax + 430, 34);
 
   if (info.armed || info.leftClickAttackMove) {
     ctx.textAlign = 'right';
     ctx.fillStyle = '#ff8080';
-    ctx.font = 'bold 14px system-ui,sans-serif';
+    ctx.font = FONT_ARMED;
     ctx.fillText(
       info.leftClickAttackMove ? 'Left-click attack-move ON' : 'ATTACK-MOVE ARMED',
       ax + map.bounds.w,

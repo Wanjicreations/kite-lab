@@ -47,24 +47,37 @@ export function aliveCount(state: SimState): number {
 /** Adds an enemy at a position (pushed out of pillars / bounds). Used by the spawner and tests. */
 export function addEnemy(state: SimState, kind: EnemyKind, x: number, y: number): Enemy {
   const T = ENEMY_TYPES[kind];
-  const e: Enemy = {
-    id: state.nextEnemyId++,
+  const e: Enemy = state.enemyPool.pop() ?? {
+    id: 0,
     kind,
     x,
     y,
     prevX: x,
     prevY: y,
-    hp: T.hp,
-    maxHp: T.hp,
-    radius: T.radius,
-    speed: T.speed * state.difficulty.speed,
-    damage: T.damage,
-    score: T.score,
+    hp: 0,
+    maxHp: 0,
+    radius: 0,
+    speed: 0,
+    damage: 0,
+    score: 0,
     contactCooldownTicks: 0,
     flash: 0,
     age: 0,
     dead: false,
   };
+  e.id = state.nextEnemyId++;
+  e.kind = kind;
+  e.x = x;
+  e.y = y;
+  e.hp = e.maxHp = T.hp;
+  e.radius = T.radius;
+  e.speed = T.speed * state.difficulty.speed;
+  e.damage = T.damage;
+  e.score = T.score;
+  e.contactCooldownTicks = 0;
+  e.flash = 0;
+  e.age = 0;
+  e.dead = false;
   resolveCircle(e, e.radius, state.map);
   e.prevX = e.x;
   e.prevY = e.y;

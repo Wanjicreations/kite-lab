@@ -5,6 +5,7 @@ import {
   stepSim,
   type Command,
   type Enemy,
+  type SimEvent,
   type SimState,
 } from '../src/sim';
 
@@ -55,6 +56,9 @@ export const attackMove = (x: number, y: number): Command => ({
   y,
   time: 0,
 });
+
+/** Copy of the live events (the sim reuses event objects, so only for tests). */
+export const events = (s: SimState): SimEvent[] => s.events.slice(0, s.eventCount);
 
 export const distance = (a: { x: number; y: number }, b: { x: number; y: number }): number =>
   Math.hypot(a.x - b.x, a.y - b.y);
