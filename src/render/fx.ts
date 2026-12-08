@@ -7,7 +7,18 @@ import type { SimEvent } from '../sim';
 import { STANDARD, type Palette } from './palette';
 
 type FxKind =
-  'move' | 'amove' | 'atk' | 'miss' | 'cancel' | 'dmg' | 'kill' | 'puff' | 'boom' | 'lost';
+  | 'move'
+  | 'amove'
+  | 'atk'
+  | 'miss'
+  | 'cancel'
+  | 'dmg'
+  | 'kill'
+  | 'puff'
+  | 'boom'
+  | 'lost'
+  | 'wrong'
+  | 'mark';
 
 interface Fx {
   active: boolean;
@@ -79,6 +90,12 @@ export class FxSystem {
           break;
         case 'boltBlocked':
           this.add('puff', ev.x, ev.y, 0);
+          break;
+        case 'wrongTarget':
+          this.add('wrong', ev.x, ev.y, 0);
+          break;
+        case 'newMark':
+          this.add('mark', ev.x, ev.y, 0);
           break;
         case 'minionLost':
           this.add('lost', ev.x, ev.y, ev.value);
@@ -170,6 +187,22 @@ export class FxSystem {
           ctx.fillStyle = this.palette.killText;
           ctx.font = FONT_NUMBER;
           ctx.fillText(label('+', f.val), f.x, f.y - 10 - k * 30);
+          break;
+        case 'wrong':
+          ctx.globalAlpha = 1 - k;
+          ctx.fillStyle = this.palette.cancelText;
+          ctx.font = FONT_CANCEL;
+          ctx.fillText('wrong target', f.x, f.y - 30 - k * 20);
+          break;
+        case 'mark':
+          // The new mark announces itself with a shrinking ring.
+          if (k > 0.5) break;
+          ctx.globalAlpha = 1 - k / 0.5;
+          ctx.strokeStyle = this.palette.enemy.priority;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, 70 - k * 90, 0, Math.PI * 2);
+          ctx.stroke();
           break;
         case 'lost':
           ctx.globalAlpha = 1 - k;

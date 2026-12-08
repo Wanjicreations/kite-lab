@@ -40,6 +40,7 @@ const dodgedText = new NumberText((v) => `Dodged ${v}`);
 const goldText = new NumberText((v) => `Gold ${v}`);
 // Last hits and misses packed into one number, so one cached string covers both.
 const csText = new NumberText((v) => `CS ${Math.floor(v / 10000)} · missed ${v % 10000}`);
+const marksText = new NumberText((v) => `Marks ${Math.floor(v / 10000)} · wrong ${v % 10000}`);
 const hpText = new NumberText((v) => `${v} / ${PLAYER.maxHp}`);
 
 const FONT_BIG = 'bold 20px system-ui,sans-serif';
@@ -56,6 +57,8 @@ function counterText(s: SimState): string {
       return csText.get(st.kills * 10000 + st.missed);
     case 'dodge':
       return dodgedText.get(st.dodgeChances - st.dodgeFails);
+    case 'target':
+      return marksText.get(st.marks * 10000 + st.wrongTargets);
   }
 }
 

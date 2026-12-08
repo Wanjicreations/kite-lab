@@ -30,16 +30,22 @@ export function inAttackRange(p: Player, e: Enemy): boolean {
   return Math.hypot(p.x - e.x, p.y - e.y) <= PLAYER.range + e.radius;
 }
 
-/** Closest live enemy whose hitbox (radius + tol) contains the point, or null. */
+/**
+ * Closest live enemy whose hitbox (radius + tol) contains the point, or null. The
+ * marked unit in target focus is drawn on top of the stack, so it wins any overlap.
+ */
 export function enemyAt(state: SimState, x: number, y: number, tol: number): Enemy | null {
   let best: Enemy | null = null;
   let bestD = Infinity;
   for (const e of state.enemies) {
     if (e.dead) continue;
     const d = Math.hypot(x - e.x, y - e.y);
-    if (d <= e.radius + tol && d < bestD) {
-      best = e;
-      bestD = d;
+    if (d <= e.radius + tol) {
+      if (e.kind === 'priority') return e;
+      if (d < bestD) {
+        best = e;
+        bestD = d;
+      }
     }
   }
   return best;
@@ -83,6 +89,7 @@ export function addEnemy(state: SimState, kind: EnemyKind, x: number, y: number)
     aimY: 0,
     homeX: x,
     homeY: y,
+    slot: 0,
   };
   e.id = state.nextEnemyId++;
   e.kind = kind;
@@ -104,6 +111,7 @@ export function addEnemy(state: SimState, kind: EnemyKind, x: number, y: number)
   e.aimY = 0;
   e.homeX = x;
   e.homeY = y;
+  e.slot = 0;
   resolveCircle(e, e.radius, state.map);
   e.prevX = e.x;
   e.prevY = e.y;

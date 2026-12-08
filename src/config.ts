@@ -79,7 +79,10 @@ export type EnemyKind =
   | 'spitter'
   // Last-hitting mode
   | 'melee'
-  | 'ranged';
+  | 'ranged'
+  // Target-focus mode
+  | 'decoy'
+  | 'priority';
 
 export interface EnemyType {
   readonly hp: number;
@@ -99,7 +102,34 @@ export const ENEMY_TYPES: Readonly<Record<EnemyKind, EnemyType>> = {
   // Last-hitting minions: harmless, worth gold (score) only if you land the killing blow.
   melee: { hp: 48, radius: 15, speed: 80, damage: 0, score: 20 },
   ranged: { hp: 32, radius: 13, speed: 80, damage: 0, score: 15 },
+  // Target focus: a stack of harmless units; only the marked one (priority) scores.
+  decoy: { hp: 3, radius: 18, speed: 120, damage: 0, score: 0 },
+  priority: { hp: 3, radius: 18, speed: 120, damage: 0, score: 300 },
 };
+
+/**
+ * Target-focus mode: a tight, shuffling group drifts around the arena. One unit is
+ * marked; kill it, and the mark moves to another. Attacking the wrong unit costs score.
+ */
+export const TARGET = {
+  /** Units in the group. */
+  groupSize: { easy: 5, normal: 7, hard: 9 },
+  /** How fast the group drifts (px/s), times the difficulty's speed. */
+  groupSpeed: 55,
+  /** The group starts this far to the right of the player. */
+  startOffset: 240,
+  /** Keep the group's centre this far inside the playable edge. */
+  margin: 170,
+  /** The group backs away from the player when its centre gets closer than this. */
+  keepAway: 180,
+  /** Units sit on two rings around the centre, turning in opposite directions. */
+  innerRing: 16,
+  outerRing: 36,
+  /** Radians per second the rings turn. */
+  spin: 0.9,
+  /** Score lost for each attack order on an unmarked unit (score never drops below 0). */
+  wrongPenalty: 50,
+} as const;
 
 /**
  * Last-hitting mode: waves of minions walk in and hold a line while an unseen allied

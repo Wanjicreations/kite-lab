@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coachingTip, dodgeTip, lastHitTip } from '../src/coach';
+import { coachingTip, dodgeTip, focusTip, lastHitTip } from '../src/coach';
 import type { StatsSummary } from '../src/sim';
 
 /** A strong, clean run; each test makes one thing worse. */
@@ -20,6 +20,10 @@ const good = (patch: Partial<StatsSummary> = {}): StatsSummary => ({
   csPercent: 0,
   missed: 0,
   lateShots: 0,
+  marks: 0,
+  markTime: 0,
+  wrongTargets: 0,
+  rightTarget: 0,
   ...patch,
 });
 
@@ -110,5 +114,25 @@ describe('last-hitting tip', () => {
   it('otherwise points at minions left alone', () => {
     const tip = lastHitTip(lh({ kills: 16, missed: 14, csPercent: 53, lateShots: 1 }));
     expect(tip.text).toContain('without a shot on the way');
+  });
+});
+
+describe('target-focus tip', () => {
+  const tf = (patch: Partial<StatsSummary>) =>
+    good({ marks: 14, markTime: 3.2, wrongTargets: 1, rightTarget: 95, accuracy: 92, ...patch });
+
+  it('praises a clean run', () => {
+    expect(focusTip(tf({}), 1.11).area).toBe('none');
+  });
+
+  it('puts wrong targets first', () => {
+    const tip = focusTip(tf({ wrongTargets: 6, rightTarget: 70, markTime: 9 }), 1.11);
+    expect(tip.text).toContain('6 attack orders');
+  });
+
+  it('then slow kills, judged by attack speed', () => {
+    expect(focusTip(tf({ markTime: 6 }), 1.11).text).toContain('6.0s to kill');
+    // The same time is fine at a slow attack speed.
+    expect(focusTip(tf({ markTime: 6 }), 1.8).area).toBe('none');
   });
 });

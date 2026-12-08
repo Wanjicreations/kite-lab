@@ -1,7 +1,7 @@
 // What the results screen shows for each mode: the stat tiles, the headline
 // percentage tracked in the history, and the coaching tip. Pure (no DOM).
 
-import { coachingTip, dodgeTip, lastHitTip, type CoachTip } from './coach';
+import { coachingTip, dodgeTip, focusTip, lastHitTip, type CoachTip } from './coach';
 import type { ModeKey } from './modes';
 import type { StatsSummary } from './sim';
 
@@ -20,6 +20,8 @@ export function focusOf(mode: ModeKey, s: StatsSummary): number {
       return s.csPercent;
     case 'dodge':
       return s.dodged;
+    case 'target':
+      return s.rightTarget;
   }
 }
 
@@ -84,10 +86,37 @@ export function resultTiles(mode: ModeKey, s: StatsSummary): Tile[] {
         { value: s.damageTaken, label: 'Damage taken' },
         { value: s.apm, label: 'APM', hint: 'Move clicks per minute' },
       ];
+    case 'target':
+      return [
+        {
+          value: `${s.rightTarget}%`,
+          label: 'Right target',
+          hint: 'Attack orders on the marked unit',
+        },
+        { value: s.marks, label: 'Marks killed' },
+        { value: s.wrongTargets, label: 'Wrong targets', hint: '-50 each' },
+        {
+          value: s.marks > 0 ? `${s.markTime.toFixed(1)}s` : '-',
+          label: 'Time per mark',
+          hint: 'From the mark appearing to its death',
+        },
+        {
+          value: `${s.accuracy}%`,
+          label: 'Target-click accuracy',
+          hint: 'Right-clicks on units vs. near-misses',
+        },
+        { value: s.cancels, label: 'Cancelled autos', hint: 'Moved or re-targeted during wind-up' },
+      ];
   }
 }
 
-export function modeTip(mode: ModeKey, s: StatsSummary, survived: boolean): CoachTip {
+/** `attackInterval` is the run's seconds between attacks (target focus judges kill times by it). */
+export function modeTip(
+  mode: ModeKey,
+  s: StatsSummary,
+  survived: boolean,
+  attackInterval: number,
+): CoachTip {
   switch (mode) {
     case 'kite':
       return coachingTip(s, survived);
@@ -95,5 +124,7 @@ export function modeTip(mode: ModeKey, s: StatsSummary, survived: boolean): Coac
       return lastHitTip(s);
     case 'dodge':
       return dodgeTip(s, survived);
+    case 'target':
+      return focusTip(s, attackInterval);
   }
 }

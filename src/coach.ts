@@ -5,7 +5,15 @@ import { RUN } from './config';
 import type { StatsSummary } from './sim';
 
 export type CoachArea =
-  'cancels' | 'accuracy' | 'kiting' | 'uptime' | 'dodging' | 'survival' | 'lasthit' | 'none';
+  | 'cancels'
+  | 'accuracy'
+  | 'kiting'
+  | 'uptime'
+  | 'dodging'
+  | 'survival'
+  | 'lasthit'
+  | 'targeting'
+  | 'none';
 
 export interface CoachTip {
   area: CoachArea;
@@ -180,5 +188,47 @@ export function lastHitTip(s: StatsSummary): CoachTip {
       died > 0
         ? `Sharp last-hitting: ${s.csPercent}% of minions were yours. Try Hard, where they lose health faster.`
         : 'No minions died this run. Right-click a minion when its health bar reaches the white tick.',
+  };
+}
+
+/**
+ * Target-focus mode: wrong targets, then slow kills, then click accuracy.
+ * `attackInterval` is the run's seconds between attacks.
+ */
+export function focusTip(s: StatsSummary, attackInterval: number): CoachTip {
+  if (s.wrongTargets >= 3 && s.rightTarget < 85) {
+    return {
+      area: 'targeting',
+      text:
+        `${plural(s.wrongTargets, 'attack order', 'attack orders')} went to the wrong unit. ` +
+        'Hover before you click: the pointer and the thin ring show what a click will hit. ' +
+        'The marked unit is drawn on top, so click any part of it you can see.',
+    };
+  }
+  // Three shots need two full attack intervals plus a wind-up; allow a second to react.
+  const par = attackInterval * 2.4 + 1;
+  if (s.marks >= 3 && s.markTime > par + 1) {
+    return {
+      area: 'targeting',
+      text:
+        `Each mark took ${s.markTime.toFixed(1)}s to kill; about ${par.toFixed(1)}s is possible. ` +
+        'Look for the new crown the moment the old one dies, and keep the group inside your ' +
+        'range circle as it drifts.',
+    };
+  }
+  if (s.targetClicks >= 5 && s.accuracy < 80) {
+    return {
+      area: 'accuracy',
+      text:
+        `Only ${s.accuracy}% of your target clicks landed on a unit. Aim for the middle of ` +
+        'the crown rather than the edge of the stack.',
+    };
+  }
+  return {
+    area: 'none',
+    text:
+      s.marks > 0
+        ? `Clean focus: ${s.marks} marks at ${s.markTime.toFixed(1)}s each. Try Hard, with a bigger, faster group.`
+        : 'No marks killed yet. Right-click the unit with the crown and keep it in range.',
   };
 }

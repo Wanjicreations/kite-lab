@@ -1,4 +1,4 @@
-import { CLICK } from '../config';
+import { CLICK, TARGET } from '../config';
 import { emit } from './emit';
 import { enemyAt, findAlive, inAttackRange } from './enemies';
 import { cancelWindup, issueAttack, issueMove } from './player';
@@ -103,6 +103,18 @@ function groundMove(state: SimState, x: number, y: number, hold: boolean, nearMi
   state.holdMove = hold;
 }
 
+/** Target focus: switching to the marked unit is right; to any other unit, wrong. */
+function judgeTarget(state: SimState, e: Enemy): void {
+  if (state.player.target === e) return;
+  if (e.kind === 'priority') {
+    state.stats.rightTargets++;
+  } else {
+    state.stats.wrongTargets++;
+    state.score = Math.max(0, state.score - TARGET.wrongPenalty);
+    emit(state, 'wrongTarget', e.x, e.y);
+  }
+}
+
 export function applyCommand(state: SimState, cmd: Command): void {
   switch (cmd.type) {
     case 'move':
@@ -116,6 +128,7 @@ export function applyCommand(state: SimState, cmd: Command): void {
       if (e) {
         state.stats.clean++;
         emit(state, 'targetClick', cmd.x, cmd.y);
+        if (state.mode === 'target') judgeTarget(state, e);
         issueAttack(state, e);
         emit(state, 'attackOrder', e.x, e.y);
         state.holdMove = false;
@@ -129,6 +142,7 @@ export function applyCommand(state: SimState, cmd: Command): void {
       state.stats.actions++;
       const e = attackMovePick(state, cmd.x, cmd.y);
       if (e) {
+        if (state.mode === 'target') judgeTarget(state, e);
         issueAttack(state, e);
         emit(state, 'attackOrder', e.x, e.y);
       } else {

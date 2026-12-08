@@ -3,7 +3,7 @@
 
 import type { DifficultyKey } from './config';
 
-export type ModeKey = 'kite' | 'lasthit' | 'dodge';
+export type ModeKey = 'kite' | 'lasthit' | 'dodge' | 'target';
 
 export interface ModeDef {
   readonly key: ModeKey;
@@ -50,10 +50,21 @@ export const MODES: Readonly<Record<ModeKey, ModeDef>> = {
     attacks: false,
     focusLabel: 'Dodged',
   },
+  target: {
+    key: 'target',
+    name: 'Target focus',
+    blurb:
+      'A tight group of units shuffles around the arena. Kill the marked one (gold, with a ' +
+      'crown), then the next. Every attack order on the wrong unit costs 50 points: hover ' +
+      'first, then click.',
+    hasHp: false,
+    attacks: true,
+    focusLabel: 'Right target',
+  },
 };
 
 /** Modes in menu order. */
-export const MODE_LIST: readonly ModeKey[] = ['kite', 'lasthit', 'dodge'];
+export const MODE_LIST: readonly ModeKey[] = ['kite', 'lasthit', 'dodge', 'target'];
 
 export const DEFAULT_MODE: ModeKey = 'kite';
 

@@ -120,10 +120,14 @@ export class Renderer {
     for (let i = 0; i < enemies.length; i++) {
       if (enemies[i].mode === 'windup') this.drawTelegraph(enemies[i], alpha);
     }
+    // The marked unit in target focus goes on top of the stack (it also wins clicks).
+    let mark: Enemy | null = null;
     for (let i = 0; i < enemies.length; i++) {
       const e = enemies[i];
-      this.drawEnemy(e, alpha, e === p.target, e === opts.hover);
+      if (e.kind === 'priority') mark = e;
+      else this.drawEnemy(e, alpha, e === p.target, e === opts.hover);
     }
+    if (mark) this.drawEnemy(mark, alpha, mark === p.target, mark === opts.hover);
     this.drawProjectiles(s, alpha);
     this.drawBolts(s, alpha);
     if (s.mode === 'dodge') this.drawCasters(s);
@@ -148,8 +152,22 @@ export class Renderer {
     ctx.strokeStyle = e.mode === 'recover' ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.45)';
     ctx.lineWidth = 2;
     ctx.stroke();
-    if (this.allMarkers || e.kind === 'dasher' || e.kind === 'spitter' || e.kind === 'ranged') {
+    if (
+      this.allMarkers ||
+      e.kind === 'dasher' ||
+      e.kind === 'spitter' ||
+      e.kind === 'ranged' ||
+      e.kind === 'priority'
+    ) {
       this.drawMarker(e, x, y, pop);
+    }
+    if (e.kind === 'priority') {
+      // Pulsing ring around the marked unit.
+      ctx.strokeStyle = this.enemyColors.priority;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, e.radius + 9 + 3 * Math.sin(e.age * 7), 0, TAU);
+      ctx.stroke();
     }
 
     if (e.maxHp <= MAX_PIPS) {
@@ -203,8 +221,22 @@ export class Renderer {
     } else if (e.kind === 'runner') {
       ctx.arc(x, y, r * 0.3, 0, TAU);
       ctx.fill();
-    } else if (e.kind === 'melee') {
+    } else if (e.kind === 'melee' || e.kind === 'decoy') {
       // Plain, like grunts.
+    } else if (e.kind === 'priority') {
+      // Crown: three points on a band.
+      const w = r * 0.62;
+      const top = y - r * 0.5;
+      const base = y + r * 0.35;
+      ctx.moveTo(x - w, base);
+      ctx.lineTo(x - w, top + r * 0.2);
+      ctx.lineTo(x - w * 0.5, y - r * 0.05);
+      ctx.lineTo(x, top);
+      ctx.lineTo(x + w * 0.5, y - r * 0.05);
+      ctx.lineTo(x + w, top + r * 0.2);
+      ctx.lineTo(x + w, base);
+      ctx.closePath();
+      ctx.fill();
     } else if (e.kind === 'ranged') {
       ctx.arc(x, y, r * 0.35, 0, TAU);
       ctx.fill();

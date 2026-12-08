@@ -3,6 +3,7 @@ import { applyCommand, type Command } from './commands';
 import { updateBolts } from './bolts';
 import { updateDodge } from './dodge';
 import { updateLastHit } from './lasthit';
+import { updateFocus } from './focus';
 import { MODES } from '../modes';
 import { emit } from './emit';
 import { updateEnemies, updateSpawner } from './enemies';
@@ -53,6 +54,8 @@ export function stepSim(state: SimState, commands: readonly Command[] = []): voi
     updateDodge(state);
   } else if (state.mode === 'lasthit') {
     updateLastHit(state);
+  } else if (state.mode === 'target') {
+    updateFocus(state);
   } else {
     updateSpawner(state);
     updateEnemies(state);

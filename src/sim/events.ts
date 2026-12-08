@@ -18,6 +18,8 @@ export type SimEventType =
   | 'blastWarn' // skillshot dodge: a ground blast was marked
   | 'blastLanded' // skillshot dodge: a ground blast landed; value = 1 if it hit you
   | 'minionLost' // last-hitting: a minion died to the allied wave; value = 1 if your shot was late
+  | 'newMark' // target focus: a unit was marked
+  | 'wrongTarget' // target focus: you ordered an attack on an unmarked unit
   | 'runEnd'; // value = 1 survived, 0 caught
 
 export interface SimEvent {

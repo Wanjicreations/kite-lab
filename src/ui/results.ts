@@ -70,7 +70,7 @@ export class ResultsOverlay {
     const panel = reviewPanel({ log: r.log, map: r.map, timeSurvived: s.timeSurvived });
     this.disposeReview = panel.dispose;
     this.review.replaceChildren(panel.root);
-    const tip = modeTip(r.mode, s, r.survived);
+    const tip = modeTip(r.mode, s, r.survived, 1 / r.attackSpeed);
     const label = document.createElement('b');
     label.textContent = tip.area === 'none' ? 'Nice: ' : 'Coach: ';
     this.coach.replaceChildren(label, tip.text);

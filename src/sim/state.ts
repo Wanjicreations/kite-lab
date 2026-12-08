@@ -2,6 +2,7 @@ import {
   DIFFICULTIES,
   DODGE,
   LASTHIT,
+  TARGET,
   PLAYER,
   SPAWN,
   attackTiming,
@@ -105,6 +106,8 @@ export interface Enemy {
   /** Where a last-hitting minion walks to and stands. */
   homeX: number;
   homeY: number;
+  /** Target focus: the unit's place in the group (picks its ring and angle). */
+  slot: number;
 }
 
 /** A line skillshot (spitter bolt, or a caster's bolt or wave): flies straight, hits
@@ -188,6 +191,10 @@ export interface SimState {
   blasts: Blast[];
   /** Seconds until the next cast (skillshot dodge) or wave (last-hitting). */
   modeTimer: number;
+  /** Target focus: the group's centre and where it is drifting to. */
+  group: { x: number; y: number; destX: number; destY: number };
+  /** Target focus: tick the current mark appeared (-1 before the first). */
+  markTick: number;
   /** Seconds until the next spawn attempt. */
   spawnTimer: number;
   nextEnemyId: number;
@@ -264,6 +271,8 @@ export function createState(opts: CreateStateOptions): SimState {
     casters: mode === 'dodge' ? createCasters(map) : [],
     blasts: [],
     modeTimer: mode === 'lasthit' ? LASTHIT.firstWave : DODGE.firstCast,
+    group: { x: x + TARGET.startOffset, y, destX: x + TARGET.startOffset, destY: y },
+    markTick: -1,
     spawnTimer: SPAWN.firstDelay,
     nextEnemyId: 1,
     score: 0,
