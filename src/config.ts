@@ -24,9 +24,37 @@ export const PLAYER = {
   arriveDistance: 2,
 } as const;
 
-export const ATTACK_INTERVAL_TICKS = Math.round(TICK_HZ / PLAYER.attackSpeed);
-export const WINDUP_TICKS = Math.round(ATTACK_INTERVAL_TICKS * PLAYER.windupFraction);
-export const ATTACK_INTERVAL = ATTACK_INTERVAL_TICKS / TICK_HZ;
+/** Attack-speed setting (attacks per second). The default is the prototype's. */
+export const ATTACK_SPEED = {
+  min: 0.6,
+  max: 2.5,
+  step: 0.05,
+  default: PLAYER.attackSpeed,
+} as const;
+
+/** Attack timing in whole ticks for one attack speed. Wind-up stays 22% of the interval. */
+export interface AttackTiming {
+  readonly attackSpeed: number;
+  readonly intervalTicks: number;
+  readonly windupTicks: number;
+  /** Seconds between attacks (intervalTicks / TICK_HZ). */
+  readonly interval: number;
+}
+
+export function attackTiming(attackSpeed: number): AttackTiming {
+  const intervalTicks = Math.round(TICK_HZ / attackSpeed);
+  return {
+    attackSpeed,
+    intervalTicks,
+    windupTicks: Math.max(1, Math.round(intervalTicks * PLAYER.windupFraction)),
+    interval: intervalTicks / TICK_HZ,
+  };
+}
+
+export const DEFAULT_ATTACK = attackTiming(PLAYER.attackSpeed);
+export const ATTACK_INTERVAL_TICKS = DEFAULT_ATTACK.intervalTicks;
+export const WINDUP_TICKS = DEFAULT_ATTACK.windupTicks;
+export const ATTACK_INTERVAL = DEFAULT_ATTACK.interval;
 
 export const RUN = {
   duration: 60,

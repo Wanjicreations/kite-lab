@@ -3,12 +3,15 @@ import { coachingTip } from '../coach';
 import type { RunRecord } from '../history';
 import type { StatsSummary } from '../sim';
 import { byId, setVisible } from './dom';
+import { attackSpeedLabel } from '../settings';
 import { trendTile } from './trend';
 
 export interface RunResult {
   survived: boolean;
   score: number;
   difficulty: DifficultyKey;
+  /** Attacks per second used for this run. */
+  attackSpeed: number;
   summary: StatsSummary;
   /** Best score for this difficulty before this run. */
   previousBest: number;
@@ -40,7 +43,7 @@ export class ResultsOverlay {
     const isBest = r.score > r.previousBest;
     this.title.textContent = r.survived ? 'Survived! 🏹' : 'You got caught';
     this.box.innerHTML =
-      `<div class="stat big"><b>${r.score}</b><span>${isBest ? 'NEW BEST' : `Best: ${r.previousBest}`} · ${r.difficulty}</span></div>` +
+      `<div class="stat big"><b>${r.score}</b><span>${isBest ? 'NEW BEST' : `Best: ${r.previousBest}`} · ${r.difficulty} · ${attackSpeedLabel(r.attackSpeed)} attacks</span></div>` +
       tile(s.kills, 'Kills') +
       tile(`${s.timeSurvived.toFixed(1)}s`, 'Survived') +
       tile(`${s.accuracy}%`, 'Target-click accuracy', 'Right-clicks on enemies vs. near-misses') +

@@ -6,6 +6,8 @@ export interface DesktopBridge {
   setFullscreen(on: boolean): void;
   onFullscreenChange(cb: (on: boolean) => void): void;
   quit(): void;
+  /** Confine the cursor to the window (applied only while it is focused). */
+  setCursorLock(on: boolean): void;
 }
 
 export const desktop: DesktopBridge | undefined = (window as { kiteDesktop?: DesktopBridge })

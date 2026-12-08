@@ -51,6 +51,10 @@ In the app:
 - **F11** or **Alt+Enter** switches between fullscreen and a window. The same switch is
   under **Settings → Display**. The app remembers the mode and window position.
 - **Esc** still pauses; it doesn't leave fullscreen.
+- **Cursor lock:** during a run the mouse can't leave the game (the monitor in
+  fullscreen, the game area in a window), so a fast flick can't land a click on another
+  screen. It's released whenever you pause, finish a run, open a menu or switch away
+  (Alt+Tab, the Windows key). Turn it off under **Settings → Display**.
 - **Quit** on the main menu closes the app.
 - Settings, best scores and run history are saved in `%APPDATA%\kite-lab`.
 
@@ -61,8 +65,11 @@ Notes:
 - The packaging tool (NSIS) can't read paths longer than 260 characters. If
   `npm run dist:win` fails with `could not open file ... .nsh`, move the project to a
   shorter folder path.
-- The page talks to the desktop shell only through `electron/preload.cjs` (fullscreen
-  and quit). It has no Node access and is served from a private `app://` origin with
+- The cursor lock uses the Windows `ClipCursor` function through
+  [koffi](https://koffi.dev/), the app's only runtime dependency. It's loaded only by the
+  desktop shell (`electron/cursor-clip.cjs`), never by the game page.
+- The page talks to the desktop shell only through `electron/preload.cjs` (fullscreen,
+  cursor lock and quit). It has no Node access and is served from a private `app://` origin with
   a strict Content Security Policy.
 
 ## Controls
@@ -86,7 +93,14 @@ Switching windows or tabs pauses the game and releases a held right-click.
 **Settings** (from the menu or the pause screen) let you rebind attack-move, stop and
 the range toggle (R, Esc, Space and F3 are reserved; picking a key that's already used
 swaps the two), turn on left-click attack-move, choose whether the range circle starts
-on, pick the difficulty and set the volume. Everything is saved in your browser (or, in
+on, pick the difficulty and set the volume.
+
+**Attack speed** (Settings → Gameplay) sets attacks per second, from 0.60 to 2.50
+(default 0.90, the prototype's). The wind-up stays 22% of the time between attacks, so
+faster attacks leave a shorter window to move in: at 2.00 you get 0.5 s between shots
+and a 0.11 s wind-up. It applies from the next run, and the results screen shows the
+speed each run used. Runs at every speed share one history and best score per
+difficulty. Everything is saved in your browser (or, in
 the Windows app, in the app's own data folder).
 
 Sounds are short and synthesized in the browser with the Web Audio API (no audio

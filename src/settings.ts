@@ -1,16 +1,26 @@
 // Player preferences: pure data and validation (no DOM), so it can be unit-tested.
 // Loading and saving live in ui/storage.ts.
 
-import { DEFAULT_KEYS, DIFFICULTIES, type DifficultyKey, type KeyBindings } from './config';
+import {
+  ATTACK_SPEED,
+  DEFAULT_KEYS,
+  DIFFICULTIES,
+  type DifficultyKey,
+  type KeyBindings,
+} from './config';
 
 export interface Settings {
   keys: KeyBindings;
   leftClickAttackMove: boolean;
   showRange: boolean;
   difficulty: DifficultyKey;
+  /** Attacks per second (ATTACK_SPEED.min..max, in ATTACK_SPEED.step steps). */
+  attackSpeed: number;
   /** Master volume, 0..1. */
   volume: number;
   muted: boolean;
+  /** Windows app: keep the cursor inside the window during a run. */
+  lockCursor: boolean;
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
@@ -18,8 +28,10 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   leftClickAttackMove: false,
   showRange: true,
   difficulty: 'normal',
+  attackSpeed: ATTACK_SPEED.default,
   volume: 0.6,
   muted: false,
+  lockCursor: true,
 };
 
 export type KeyAction = keyof KeyBindings;
@@ -54,6 +66,16 @@ export function rebindKey(keys: KeyBindings, action: KeyAction, key: string): Ke
   return next;
 }
 
+/** Clamps an attack speed to the allowed range and rounds it to the slider step. */
+export function clampAttackSpeed(v: number): number {
+  const { min, max, step } = ATTACK_SPEED;
+  const stepped = Math.round(Math.min(max, Math.max(min, v)) / step) * step;
+  return Number(stepped.toFixed(2));
+}
+
+/** How an attack speed is shown, e.g. "0.90/s". */
+export const attackSpeedLabel = (v: number): string => `${v.toFixed(2)}/s`;
+
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
 /** Builds valid settings from anything (e.g. parsed localStorage), falling back to defaults. */
@@ -80,13 +102,19 @@ export function sanitizeSettings(raw: unknown): Settings {
     typeof r.difficulty === 'string' && Object.hasOwn(DIFFICULTIES, r.difficulty)
       ? (r.difficulty as DifficultyKey)
       : d.difficulty;
+  const attackSpeed =
+    typeof r.attackSpeed === 'number' && Number.isFinite(r.attackSpeed)
+      ? clampAttackSpeed(r.attackSpeed)
+      : d.attackSpeed;
 
   return {
     keys,
     leftClickAttackMove: bool(r.leftClickAttackMove, d.leftClickAttackMove),
     showRange: bool(r.showRange, d.showRange),
     difficulty,
+    attackSpeed,
     volume,
     muted: bool(r.muted, d.muted),
+    lockCursor: bool(r.lockCursor, d.lockCursor),
   };
 }

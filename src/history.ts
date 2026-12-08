@@ -1,7 +1,7 @@
 // Per-difficulty run history: pure data and validation (no DOM). Loading and
 // saving live in ui/storage.ts.
 
-import { DIFFICULTIES, type DifficultyKey } from './config';
+import { ATTACK_SPEED, DIFFICULTIES, type DifficultyKey } from './config';
 import type { StatsSummary } from './sim';
 
 /** Runs kept per difficulty. */
@@ -12,6 +12,8 @@ export interface RunRecord {
   at: number;
   score: number;
   survived: boolean;
+  /** Attacks per second used for the run (runs saved before this existed: the default). */
+  attackSpeed: number;
   timeSurvived: number;
   kills: number;
   accuracy: number;
@@ -29,11 +31,13 @@ export function makeRecord(
   score: number,
   survived: boolean,
   s: StatsSummary,
+  attackSpeed: number,
 ): RunRecord {
   return {
     at,
     score,
     survived,
+    attackSpeed,
     timeSurvived: s.timeSurvived,
     kills: s.kills,
     accuracy: s.accuracy,
@@ -86,7 +90,11 @@ function sanitizeRun(raw: unknown): RunRecord | null {
     if (typeof r[f] !== 'number' || !Number.isFinite(r[f])) return null;
   }
   if (typeof r.survived !== 'boolean') return null;
-  return r as unknown as RunRecord;
+  const attackSpeed =
+    typeof r.attackSpeed === 'number' && Number.isFinite(r.attackSpeed)
+      ? r.attackSpeed
+      : ATTACK_SPEED.default;
+  return { ...(r as unknown as RunRecord), attackSpeed };
 }
 
 /** Builds a valid history from anything (e.g. parsed localStorage), dropping bad entries. */

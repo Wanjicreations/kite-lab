@@ -1,5 +1,5 @@
 import type { DifficultyKey } from '../config';
-import { keyLabel, type KeyAction, type Settings } from '../settings';
+import { attackSpeedLabel, keyLabel, type KeyAction, type Settings } from '../settings';
 import { byId, setVisible } from './dom';
 
 export class Menu {
@@ -25,7 +25,8 @@ export class Menu {
     }
     const sound = s.muted ? 'muted' : `${Math.round(s.volume * 100)}%`;
     this.summary.textContent =
-      `Range circle ${s.showRange ? 'on' : 'off'} · ` +
+      `Attack speed ${attackSpeedLabel(s.attackSpeed)} · ` +
+      `range circle ${s.showRange ? 'on' : 'off'} · ` +
       `left-click attack-move ${s.leftClickAttackMove ? 'on' : 'off'} · sound ${sound}`;
   }
 

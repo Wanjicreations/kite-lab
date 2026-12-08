@@ -1,5 +1,5 @@
 // The only bridge between the game page and the desktop shell. The page gets
-// three narrow functions, never Node or Electron APIs. See src/desktop.ts.
+// a few narrow functions, never Node or Electron APIs. See src/desktop.ts.
 
 'use strict';
 
@@ -12,4 +12,5 @@ contextBridge.exposeInMainWorld('kiteDesktop', {
     ipcRenderer.on('kite:fullscreen', (_e, on) => cb(Boolean(on)));
   },
   quit: () => ipcRenderer.send('kite:quit'),
+  setCursorLock: (on) => ipcRenderer.send('kite:cursor-lock', Boolean(on)),
 });

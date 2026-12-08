@@ -1,10 +1,12 @@
-// Settings overlay: difficulty, attack-move on left-click, range circle, key
+// Settings overlay: difficulty, attack speed, attack-move on left-click, range circle, key
 // rebinding and sound. Every change applies and saves immediately.
 
 import type { DifficultyKey } from '../config';
 import {
   DEFAULT_SETTINGS,
+  attackSpeedLabel,
   bindableKey,
+  clampAttackSpeed,
   keyLabel,
   rebindKey,
   type KeyAction,
@@ -17,11 +19,15 @@ const HINT = 'Click a key, then press the new one. Esc cancels. R, Esc, Space an
 export class SettingsPanel {
   private readonly root = byId('settings');
   private readonly diff = byId('setDiff', HTMLSelectElement);
+  private readonly atkSpd = byId('setAtkSpd', HTMLInputElement);
+  private readonly atkSpdOut = byId('setAtkSpdOut', HTMLOutputElement);
   private readonly lcam = byId('setLcam', HTMLInputElement);
   private readonly range = byId('setRange', HTMLInputElement);
   private readonly vol = byId('setVol', HTMLInputElement);
   private readonly volOut = byId('setVolOut', HTMLOutputElement);
   private readonly mute = byId('setMute', HTMLInputElement);
+  /** In the Display section, which is shown only in the Windows app. */
+  private readonly lockCursor = byId('setLockCursor', HTMLInputElement);
   private readonly hint = byId('bindHint');
   private readonly bindButtons: HTMLButtonElement[];
   /** Action waiting for a key press, if any. */
@@ -41,10 +47,16 @@ export class SettingsPanel {
     this.diff.addEventListener('change', () =>
       update({ difficulty: this.diff.value as DifficultyKey }),
     );
+    this.atkSpd.addEventListener('input', () =>
+      update({ attackSpeed: clampAttackSpeed(Number(this.atkSpd.value)) }),
+    );
     this.lcam.addEventListener('change', () => update({ leftClickAttackMove: this.lcam.checked }));
     this.range.addEventListener('change', () => update({ showRange: this.range.checked }));
     this.vol.addEventListener('input', () => update({ volume: Number(this.vol.value) / 100 }));
     this.mute.addEventListener('change', () => update({ muted: this.mute.checked }));
+    this.lockCursor.addEventListener('change', () =>
+      update({ lockCursor: this.lockCursor.checked }),
+    );
 
     for (const b of this.bindButtons) {
       b.addEventListener('click', () => this.listen(b.dataset.bind as KeyAction));
@@ -115,12 +127,15 @@ export class SettingsPanel {
   private refresh(warning?: string): void {
     const s = this.get();
     this.diff.value = s.difficulty;
+    this.atkSpd.value = String(s.attackSpeed);
+    this.atkSpdOut.value = attackSpeedLabel(s.attackSpeed);
     this.lcam.checked = s.leftClickAttackMove;
     this.range.checked = s.showRange;
     const pct = Math.round(s.volume * 100);
     this.vol.value = String(pct);
     this.volOut.value = `${pct}%`;
     this.mute.checked = s.muted;
+    this.lockCursor.checked = s.lockCursor;
     for (const b of this.bindButtons) {
       const action = b.dataset.bind as KeyAction;
       const on = this.listening === action;

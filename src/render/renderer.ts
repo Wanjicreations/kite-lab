@@ -1,7 +1,7 @@
 // Draws the world from sim state. Read-only: never mutates the state.
 // Positions are interpolated between the previous and current tick by `alpha`.
 
-import { ATTACK_INTERVAL_TICKS, PLAYER, WINDUP_TICKS } from '../config';
+import { PLAYER } from '../config';
 import type { Viewport } from '../core/viewport';
 import type { MapDef } from '../maps/types';
 import type { Enemy, SimState } from '../sim';
@@ -155,7 +155,8 @@ export class Renderer {
     // Gold wind-up arc. While winding up, the next tick removes one more tick of
     // wind-up, so blend toward it by alpha for a smooth sweep.
     if (p.windupTicks > 0) {
-      const k = Math.min(1, (WINDUP_TICKS - p.windupTicks + alpha) / WINDUP_TICKS);
+      const windup = s.attack.windupTicks;
+      const k = Math.min(1, (windup - p.windupTicks + alpha) / windup);
       ctx.strokeStyle = '#ffcc4d';
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -170,7 +171,7 @@ export class Renderer {
     const ready = p.cooldownTicks <= 0;
     const fill = ready
       ? 1
-      : Math.min(1, 1 - Math.max(0, p.cooldownTicks - alpha) / ATTACK_INTERVAL_TICKS);
+      : Math.min(1, 1 - Math.max(0, p.cooldownTicks - alpha) / s.attack.intervalTicks);
     ctx.fillStyle = ready ? '#7ee787' : '#58a6ff';
     ctx.fillRect(x - bw / 2, y + R + 8, bw * fill, 5);
   }

@@ -19,6 +19,7 @@ const {
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { createCursorClip } = require('./cursor-clip.cjs');
 
 const SCHEME = 'app';
 const HOST = 'kite-lab';
@@ -128,6 +129,8 @@ function serveDist(request) {
 
 /** @type {BrowserWindow | null} */
 let win = null;
+/** @type {ReturnType<typeof createCursorClip> | null} */
+let cursorClip = null;
 
 function createWindow() {
   const saved = loadWindowState();
@@ -153,15 +156,20 @@ function createWindow() {
   });
 
   win.once('ready-to-show', () => win?.show());
+  cursorClip = createCursorClip(win);
 
   // F11 / Alt+Enter are handled in the page (src/ui/desktop-ui.ts) and come
   // back through kite:set-fullscreen.
   const notify = () => win?.webContents.send('kite:fullscreen', win.isFullScreen());
   win.on('enter-full-screen', notify);
   win.on('leave-full-screen', notify);
-  win.on('close', () => win && saveWindowState(win));
+  win.on('close', () => {
+    cursorClip?.release();
+    if (win) saveWindowState(win);
+  });
   win.on('closed', () => {
     win = null;
+    cursorClip = null;
   });
 
   // The game never navigates or opens windows; refuse anything that tries.
@@ -189,9 +197,12 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('kite:get-fullscreen', () => win?.isFullScreen() ?? false);
     ipcMain.on('kite:set-fullscreen', (_e, on) => win?.setFullScreen(Boolean(on)));
     ipcMain.on('kite:quit', () => app.quit());
+    // The page asks for the lock only while a run is active and unpaused.
+    ipcMain.on('kite:cursor-lock', (_e, on) => cursorClip?.setWanted(Boolean(on)));
 
     createWindow();
   });
 
+  app.on('before-quit', () => cursorClip?.release());
   app.on('window-all-closed', () => app.quit());
 }

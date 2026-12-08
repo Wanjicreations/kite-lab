@@ -110,7 +110,12 @@ if (desktop) setupDesktopUi(desktop);
 
 function startGame(): void {
   showRange = settings.showRange;
-  state = createState({ seed: randomSeed(), difficulty: settings.difficulty, map });
+  state = createState({
+    seed: randomSeed(),
+    difficulty: settings.difficulty,
+    attackSpeed: settings.attackSpeed,
+    map,
+  });
   paused = false;
   endHandled = false;
   fx.clear();
@@ -148,21 +153,32 @@ function endRun(s: SimState): void {
     saveBest(best);
   }
   const survived = s.status === 'won';
-  const summary = summarize(s.stats, s.tick);
+  const summary = summarize(s.stats, s.tick, s.attack.interval);
   const history = addRun(
     loadHistory(),
     s.difficultyKey,
-    makeRecord(Date.now(), s.score, survived, summary),
+    makeRecord(Date.now(), s.score, survived, summary, s.attack.attackSpeed),
   );
   saveHistory(history);
   results.show({
     survived,
     score: s.score,
     difficulty: s.difficultyKey,
+    attackSpeed: s.attack.attackSpeed,
     summary,
     previousBest,
     history: history[s.difficultyKey] ?? [],
   });
+}
+
+// Windows app: confine the cursor while a run is active (sent only on change).
+let cursorLocked = false;
+function updateCursorLock(active: boolean): void {
+  const want = active && settings.lockCursor;
+  if (desktop && want !== cursorLocked) {
+    cursorLocked = want;
+    desktop.setCursorLock(want);
+  }
 }
 
 let cursorStyle = '';
@@ -211,6 +227,8 @@ const loop = startLoop(DT, {
     debug.sample(frameDt, ticksThisFrame);
     ticksThisFrame = 0;
     debug.draw(renderer.context, canvas.width, view.dpr);
+
+    updateCursorLock(active);
 
     // Real OS cursor only; just swap its style for armed / hover states.
     setCursor(active ? (input.armed ? 'cell' : hover ? 'pointer' : 'default') : 'default');

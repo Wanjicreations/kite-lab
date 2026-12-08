@@ -1,4 +1,12 @@
-import { DIFFICULTIES, PLAYER, SPAWN, type Difficulty, type DifficultyKey } from '../config';
+import {
+  DIFFICULTIES,
+  PLAYER,
+  SPAWN,
+  attackTiming,
+  type AttackTiming,
+  type Difficulty,
+  type DifficultyKey,
+} from '../config';
 import type { EnemyKind } from '../config';
 import { createRng, type Rng } from '../core/rng';
 import { ARENA } from '../maps/arena';
@@ -65,6 +73,8 @@ export interface SimState {
   readonly seed: number;
   readonly difficultyKey: DifficultyKey;
   readonly difficulty: Difficulty;
+  /** Attack speed and timing for this run (fixed once the run starts). */
+  readonly attack: AttackTiming;
   readonly map: MapDef;
   rng: Rng;
   tick: number;
@@ -99,6 +109,8 @@ export interface SimState {
 export interface CreateStateOptions {
   seed: number;
   difficulty?: DifficultyKey;
+  /** Attacks per second; defaults to the prototype's 0.9. */
+  attackSpeed?: number;
   map?: MapDef;
 }
 
@@ -110,6 +122,7 @@ export function createState(opts: CreateStateOptions): SimState {
     seed: opts.seed,
     difficultyKey,
     difficulty: DIFFICULTIES[difficultyKey],
+    attack: attackTiming(opts.attackSpeed ?? PLAYER.attackSpeed),
     map,
     rng: createRng(opts.seed),
     tick: 0,

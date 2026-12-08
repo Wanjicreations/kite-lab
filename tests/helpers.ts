@@ -10,8 +10,8 @@ import {
 } from '../src/sim';
 
 /** A state with the spawner switched off, so tests place enemies by hand. */
-export function quietState(seed = 1): SimState {
-  const s = createState({ seed, difficulty: 'normal' });
+export function quietState(seed = 1, attackSpeed?: number): SimState {
+  const s = createState({ seed, difficulty: 'normal', attackSpeed });
   s.spawnTimer = Infinity;
   return s;
 }

@@ -1,4 +1,4 @@
-import { ATTACK_INTERVAL_TICKS, DT, PLAYER, WINDUP_TICKS } from '../config';
+import { DT, PLAYER } from '../config';
 import { clampXToBounds, clampYToBounds, resolveCircle } from './collision';
 import { emit } from './emit';
 import { inAttackRange } from './enemies';
@@ -89,8 +89,8 @@ export function updatePlayer(state: SimState): void {
     if (inAttackRange(p, t)) {
       if (p.cooldownTicks <= 0) {
         // The attack timer starts with the wind-up.
-        p.windupTicks = WINDUP_TICKS;
-        p.cooldownTicks = ATTACK_INTERVAL_TICKS;
+        p.windupTicks = state.attack.windupTicks;
+        p.cooldownTicks = state.attack.intervalTicks;
         p.facing = Math.atan2(t.y - p.y, t.x - p.x);
       }
     } else {

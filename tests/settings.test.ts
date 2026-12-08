@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, bindableKey, rebindKey, sanitizeSettings } from '../src/settings';
+import {
+  DEFAULT_SETTINGS,
+  bindableKey,
+  clampAttackSpeed,
+  rebindKey,
+  sanitizeSettings,
+} from '../src/settings';
 
 describe('key rebinding', () => {
   it('binds a free key', () => {
@@ -38,6 +44,7 @@ describe('loading settings', () => {
       sanitizeSettings({
         difficulty: 'toString',
         volume: 'loud',
+        attackSpeed: Number.NaN,
         showRange: 1,
         keys: { stop: 'Escape', attackMove: 42 },
       }),
@@ -47,20 +54,31 @@ describe('loading settings', () => {
   it('keeps valid values and clamps volume', () => {
     const s = sanitizeSettings({
       difficulty: 'hard',
+      attackSpeed: 1.53,
       volume: 3,
       muted: true,
+      lockCursor: false,
       showRange: false,
       leftClickAttackMove: true,
       keys: { attackMove: 'q', stop: 'w', toggleRange: 'e' },
     });
     expect(s).toEqual({
       difficulty: 'hard',
+      attackSpeed: 1.55,
       volume: 1,
       muted: true,
+      lockCursor: false,
       showRange: false,
       leftClickAttackMove: true,
       keys: { attackMove: 'q', stop: 'w', toggleRange: 'e' },
     });
+  });
+
+  it('clamps attack speed to 0.6-2.5 in 0.05 steps', () => {
+    expect(sanitizeSettings({ attackSpeed: 0.1 }).attackSpeed).toBe(0.6);
+    expect(sanitizeSettings({ attackSpeed: 9 }).attackSpeed).toBe(2.5);
+    expect(sanitizeSettings({ attackSpeed: 1.2 }).attackSpeed).toBe(1.2);
+    expect(clampAttackSpeed(0.95)).toBe(0.95);
   });
 
   it('never ends up with two actions on the same key', () => {

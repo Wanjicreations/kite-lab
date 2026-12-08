@@ -55,7 +55,12 @@ export interface StatsSummary {
 
 export const pct = (a: number, b: number): number => (b > 0 ? Math.round((a / b) * 100) : 0);
 
-export function summarize(stats: Stats, tick: number): StatsSummary {
+/** `attackInterval` is the run's seconds between attacks (for uptime). */
+export function summarize(
+  stats: Stats,
+  tick: number,
+  attackInterval: number = ATTACK_INTERVAL,
+): StatsSummary {
   const t = Math.min(tick / TICK_HZ, RUN.duration);
   return {
     timeSurvived: t,
@@ -64,7 +69,7 @@ export function summarize(stats: Stats, tick: number): StatsSummary {
     targetClicks: stats.clean + stats.nearMiss,
     accuracy: pct(stats.clean, stats.clean + stats.nearMiss),
     kiteEfficiency: pct(stats.betweenAutoMovingTicks, stats.betweenAutoTicks),
-    uptime: Math.min(100, pct(stats.shots * ATTACK_INTERVAL, t)),
+    uptime: Math.min(100, pct(stats.shots * attackInterval, t)),
     cancels: stats.cancels,
     damageTaken: stats.damageTaken,
     apm: t > 0 ? Math.round(stats.actions / (t / 60)) : 0,

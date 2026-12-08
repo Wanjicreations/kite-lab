@@ -5,6 +5,7 @@ const run = (score: number, kite = 50): RunRecord => ({
   at: 1,
   score,
   survived: true,
+  attackSpeed: 0.9,
   timeSurvived: 60,
   kills: 10,
   accuracy: 80,
@@ -45,5 +46,14 @@ describe('run history', () => {
     const bad = { ...run(5), score: 'lots' };
     const h = sanitizeHistory({ normal: [run(1), bad, null, run(2)] });
     expect(h.normal?.map((r) => r.score)).toEqual([1, 2]);
+  });
+});
+
+describe('attack speed in history', () => {
+  it('fills in the default for runs saved before attack speed was recorded', () => {
+    const { attackSpeed: _, ...old } = run(5);
+    void _;
+    const h = sanitizeHistory({ normal: [old, { ...run(6), attackSpeed: 1.5 }] });
+    expect(h.normal?.map((r) => r.attackSpeed)).toEqual([0.9, 1.5]);
   });
 });
