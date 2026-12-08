@@ -29,27 +29,65 @@ npm run lint      # ESLint + Prettier check
 The build uses relative paths, so `dist/` can be dropped onto any static host or
 opened from a sub-folder.
 
+## Windows app
+
+The same game also ships as a Windows desktop app (built with Electron). It opens
+fullscreen on your monitor and runs at the monitor's refresh rate.
+
+```sh
+npm run desktop    # build, then run it in a desktop window (no installer)
+npm run dist:win   # build the installer and a portable exe into release/
+npm run icon       # redraw build/icon.png (only if you change the icon script)
+```
+
+`npm run dist:win` produces two files in `release/`:
+
+- `Kite-Lab-Setup-<version>.exe`: an installer with Start-menu and desktop shortcuts
+  and an uninstaller. It installs for the current user, so it doesn't need admin rights.
+- `Kite-Lab-<version>-portable.exe`: a single exe that runs without installing.
+
+In the app:
+
+- **F11** or **Alt+Enter** switches between fullscreen and a window. The same switch is
+  under **Settings → Display**. The app remembers the mode and window position.
+- **Esc** still pauses; it doesn't leave fullscreen.
+- **Quit** on the main menu closes the app.
+- Settings, best scores and run history are saved in `%APPDATA%\kite-lab`.
+
+Notes:
+
+- The exes aren't code-signed, so Windows SmartScreen shows "Windows protected your PC"
+  the first time. Click **More info → Run anyway**. Signing needs a paid certificate.
+- The packaging tool (NSIS) can't read paths longer than 260 characters. If
+  `npm run dist:win` fails with `could not open file ... .nsh`, move the project to a
+  shorter folder path.
+- The page talks to the desktop shell only through `electron/preload.cjs` (fullscreen
+  and quit). It has no Node access and is served from a private `app://` origin with
+  a strict Content Security Policy.
+
 ## Controls
 
-| Input                  | Action                                                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Right-click ground     | Move there                                                                                                                |
-| Hold right-click       | Keep moving toward the cursor                                                                                             |
-| Right-click an enemy   | Attack it (walks into range first if needed)                                                                              |
-| **A**, then left-click | Attack-move: attack the in-range enemy nearest the cursor, or walk there and attack the first enemy that comes into range |
-| Left-click (option)    | Attack-move without pressing A (turn on in Settings)                                                                      |
-| **S**                  | Stop                                                                                                                      |
-| **C**                  | Toggle the attack-range circle                                                                                            |
-| **Esc**                | Pause / resume                                                                                                            |
-| **R**                  | Restart from the results screen                                                                                           |
-| **F3**                 | Frame-rate overlay (FPS, frame times, sim ticks per frame)                                                                |
+| Input                   | Action                                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Right-click ground      | Move there                                                                                                                |
+| Hold right-click        | Keep moving toward the cursor                                                                                             |
+| Right-click an enemy    | Attack it (walks into range first if needed)                                                                              |
+| **A**, then left-click  | Attack-move: attack the in-range enemy nearest the cursor, or walk there and attack the first enemy that comes into range |
+| Left-click (option)     | Attack-move without pressing A (turn on in Settings)                                                                      |
+| **S**                   | Stop                                                                                                                      |
+| **C**                   | Toggle the attack-range circle                                                                                            |
+| **Esc**                 | Pause / resume                                                                                                            |
+| **R**                   | Restart from the results screen                                                                                           |
+| **F3**                  | Frame-rate overlay (FPS, frame times, sim ticks per frame)                                                                |
+| **F11** / **Alt+Enter** | Fullscreen / window (Windows app only)                                                                                    |
 
 Switching windows or tabs pauses the game and releases a held right-click.
 
 **Settings** (from the menu or the pause screen) let you rebind attack-move, stop and
 the range toggle (R, Esc, Space and F3 are reserved; picking a key that's already used
 swaps the two), turn on left-click attack-move, choose whether the range circle starts
-on, pick the difficulty and set the volume. Everything is saved in your browser.
+on, pick the difficulty and set the volume. Everything is saved in your browser (or, in
+the Windows app, in the app's own data folder).
 
 Sounds are short and synthesized in the browser with the Web Audio API (no audio
 files): shot fired, hit, kill, cancelled auto and taking damage. Sound starts after your
@@ -109,6 +147,10 @@ src/
   render/          canvas renderer, cached arena layer, HUD, effects, F3 overlay
   ui/              DOM overlays (menu, pause, results) and localStorage helpers
   maps/            map definitions as plain data
+  desktop.ts       bridge to the Windows app shell (undefined in a browser)
+electron/          Windows app shell: window, fullscreen, app:// file server, preload
+build/             app icon used by the installer
+scripts/           make-icon.mjs draws build/icon.png
 tests/             Vitest unit tests for the simulation
 prototype/         the original single-file prototype, kept for side-by-side comparison
 ```

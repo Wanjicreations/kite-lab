@@ -12,6 +12,8 @@ import { DebugOverlay } from './render/debug';
 import { FxSystem } from './render/fx';
 import { Renderer } from './render/renderer';
 import { clearEvents, createState, enemyAt, stepSim, summarize, type SimState } from './sim';
+import { desktop } from './desktop';
+import { setupDesktopUi } from './ui/desktop-ui';
 import { byId } from './ui/dom';
 import { Menu } from './ui/menu';
 import { PauseOverlay } from './ui/pause';
@@ -104,6 +106,7 @@ const results = new ResultsOverlay(startGame, () => {
   state = null;
   menu.show();
 });
+if (desktop) setupDesktopUi(desktop);
 
 function startGame(): void {
   showRange = settings.showRange;

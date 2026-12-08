@@ -49,6 +49,7 @@
         <div class="row">
           <button id="startBtn">Start (60s)</button>
           <button class="secondary" id="settingsBtn">Settings</button>
+          <button class="secondary hidden" id="quitAppBtn">Quit</button>
         </div>
       </div>
     </div>
@@ -118,6 +119,13 @@
             <output id="setVolOut">60%</output></label
           >
           <label><input type="checkbox" id="setMute" /> Mute</label>
+        </div>
+        <div id="displaySection" class="hidden">
+          <h2>Display</h2>
+          <div class="opts">
+            <label><input type="checkbox" id="setFullscreen" /> Fullscreen</label>
+            <p class="hint">F11 or Alt+Enter also switches between fullscreen and a window.</p>
+          </div>
         </div>
         <div class="row">
           <button id="settingsDone">Done</button>
