@@ -443,3 +443,26 @@ output {
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* Windows app: update notice and version on the menu. */
+.tip.update {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 0;
+  border-left-color: #58a6ff;
+}
+.tip.update.hidden {
+  display: none;
+}
+.tip.update button {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.version {
+  margin-top: 10px;
+  font-size: 11px;
+  color: #5d6b7a;
+  text-align: right;
+}

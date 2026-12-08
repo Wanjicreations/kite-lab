@@ -13,4 +13,11 @@ contextBridge.exposeInMainWorld('kiteDesktop', {
   },
   quit: () => ipcRenderer.send('kite:quit'),
   setCursorLock: (on) => ipcRenderer.send('kite:cursor-lock', Boolean(on)),
+  getVersion: () => ipcRenderer.invoke('kite:get-version'),
+  getUpdate: () => ipcRenderer.invoke('kite:get-update'),
+  onUpdate: (cb) => {
+    ipcRenderer.on('kite:update', (_e, status) => cb(status));
+  },
+  restartToUpdate: () => ipcRenderer.send('kite:update-restart'),
+  downloadUpdate: () => ipcRenderer.send('kite:update-download'),
 });

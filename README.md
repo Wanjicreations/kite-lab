@@ -288,8 +288,30 @@ GitHub:
   and keeps them for 14 days as the `kite-lab-windows` artifact on the run's page. It
   never publishes anything.
 
+## Releasing and auto-updates
+
+The installed Windows app checks the project's GitHub Releases a few seconds after it
+starts. If there's a newer version it downloads it in the background, shows "Version
+X is ready" on the menu, and installs it when you quit (or straight away with **Restart
+now**). The portable exe can't replace itself, so it only says a newer version exists,
+with a **Download** button that opens the releases page. When the check fails (offline,
+say), nothing is shown and it tries again next launch. The browser version needs none
+of this.
+
+To publish a release:
+
+1. Bump the version: `npm version patch` (or `minor` / `major`). This updates
+   `package.json`, commits and creates the matching `v1.2.3` tag.
+2. Push the commit and the tag: `git push --follow-tags`.
+3. `.github/workflows/release.yml` checks that the tag matches `package.json`, runs the
+   lint, type-check and tests, builds the installer and portable exe, and publishes
+   them as a GitHub Release with `latest.yml`, which installed copies read to find the
+   update.
+
+Updates come from `Wanjicreations/kite-lab` (the `publish` entry in `package.json`).
+The repository has to stay public for installed copies to download them.
+
 ## Not built yet
 
-- Auto-updates (need somewhere to publish releases to).
 - Code signing for the Windows installer (needs a paid certificate), so Windows
   SmartScreen warns on first launch.
