@@ -8,20 +8,13 @@ import type { Enemy, SimState } from '../sim';
 import { ArenaLayer } from './arena-layer';
 import type { FxSystem } from './fx';
 import { drawHud, type HudInfo } from './hud';
+import { STANDARD, type Palette } from './palette';
 
 export interface RenderOptions extends HudInfo {
   showRange: boolean;
   /** Enemy under the cursor (hover highlight), if any. */
   hover: Enemy | null;
 }
-
-const ENEMY_COLORS: Record<string, string> = {
-  grunt: '#d9534f',
-  runner: '#f0883e',
-  tank: '#a371f7',
-  dasher: '#2fbfa8',
-  spitter: '#db61a2',
-};
 
 const DASH_WINDUP_TICKS = secondsToTicks(DASHER.windup);
 const SPIT_WINDUP_TICKS = secondsToTicks(SPITTER.windup);
@@ -36,6 +29,26 @@ const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly arena: ArenaLayer;
+  private pal: Palette = STANDARD;
+  // Flat copies of the palette's per-enemy values. Reading them through the nested
+  // palette object in drawEnemy cost several hundred bytes of garbage a frame.
+  private readonly enemyColors: Record<string, string> = { ...STANDARD.enemy };
+  private pipFull = STANDARD.pip;
+  private pipEmpty = STANDARD.pipEmpty;
+  private allMarkers = STANDARD.allMarkers;
+
+  /** Colours for the world, HUD and effects (see the colour-blind setting). */
+  get palette(): Palette {
+    return this.pal;
+  }
+
+  set palette(p: Palette) {
+    this.pal = p;
+    Object.assign(this.enemyColors, p.enemy);
+    this.pipFull = p.pip;
+    this.pipEmpty = p.pipEmpty;
+    this.allMarkers = p.allMarkers;
+  }
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -63,8 +76,9 @@ export class Renderer {
     const px = lerp(p.prevX, p.x, alpha);
     const py = lerp(p.prevY, p.y, alpha);
 
+    const pal = this.palette;
     if (opts.showRange) {
-      ctx.strokeStyle = 'rgba(120,200,255,0.28)';
+      ctx.strokeStyle = pal.range;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(px, py, PLAYER.range, 0, TAU);
@@ -72,7 +86,7 @@ export class Renderer {
     }
 
     if (p.hasDest && !p.target) {
-      ctx.strokeStyle = p.attackMove ? 'rgba(255,110,110,0.35)' : 'rgba(120,255,160,0.3)';
+      ctx.strokeStyle = p.attackMove ? pal.attackMoveLine : pal.moveLine;
       ctx.setLineDash(DASH);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -83,23 +97,30 @@ export class Renderer {
     }
 
     fx.drawUnder(ctx);
-    for (const e of s.enemies) if (e.mode === 'windup') this.drawTelegraph(e, alpha);
-    for (const e of s.enemies) this.drawEnemy(e, alpha, e === p.target, e === opts.hover);
+    const enemies = s.enemies;
+    for (let i = 0; i < enemies.length; i++) {
+      if (enemies[i].mode === 'windup') this.drawTelegraph(enemies[i], alpha);
+    }
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      this.drawEnemy(e, alpha, e === p.target, e === opts.hover);
+    }
     this.drawProjectiles(s, alpha);
     this.drawBolts(s, alpha);
-    this.drawPlayer(s, px, py, alpha);
+    this.drawPlayer(s, alpha);
     fx.drawOver(ctx);
-    drawHud(ctx, s, map, opts);
+    drawHud(ctx, s, map, opts, pal);
   }
 
   private drawEnemy(e: Enemy, alpha: number, targeted: boolean, hovered: boolean): void {
     const ctx = this.ctx;
+    const pal = this.palette;
     const x = lerp(e.prevX, e.x, alpha);
     const y = lerp(e.prevY, e.y, alpha);
     const pop = Math.min(1, e.age / 0.25);
 
     ctx.globalAlpha = pop;
-    ctx.fillStyle = e.flash > 0 ? '#ffffff' : (ENEMY_COLORS[e.kind] ?? '#d9534f');
+    ctx.fillStyle = e.flash > 0 ? '#ffffff' : (this.enemyColors[e.kind] ?? '#d9534f');
     ctx.beginPath();
     ctx.arc(x, y, e.radius * (0.6 + 0.4 * pop), 0, TAU);
     ctx.fill();
@@ -107,26 +128,28 @@ export class Renderer {
     ctx.strokeStyle = e.mode === 'recover' ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.45)';
     ctx.lineWidth = 2;
     ctx.stroke();
-    if (e.kind === 'dasher' || e.kind === 'spitter') this.drawMarker(e, x, y, pop);
+    if (this.allMarkers || e.kind === 'dasher' || e.kind === 'spitter') {
+      this.drawMarker(e, x, y, pop);
+    }
 
     // HP pips
     const pw = 8;
     const gap = 2;
     const tw = e.maxHp * pw + (e.maxHp - 1) * gap;
     for (let i = 0; i < e.maxHp; i++) {
-      ctx.fillStyle = i < e.hp ? '#e5534b' : 'rgba(255,255,255,0.15)';
+      ctx.fillStyle = i < e.hp ? this.pipFull : this.pipEmpty;
       ctx.fillRect(x - tw / 2 + i * (pw + gap), y - e.radius - 12, pw, 4);
     }
     ctx.globalAlpha = 1;
 
     if (targeted) {
-      ctx.strokeStyle = '#ff4d4d';
+      ctx.strokeStyle = pal.targetRing;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(x, y, e.radius + 6, 0, TAU);
       ctx.stroke();
     } else if (hovered) {
-      ctx.strokeStyle = 'rgba(255,120,120,0.8)';
+      ctx.strokeStyle = pal.hoverRing;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(x, y, e.radius + 5, 0, TAU);
@@ -134,13 +157,22 @@ export class Renderer {
     }
   }
 
-  /** Shape inside the body, so kinds differ by more than colour. */
+  /** Shape inside the body, so kinds differ by more than colour (grunts stay plain). */
   private drawMarker(e: Enemy, x: number, y: number, pop: number): void {
     const ctx = this.ctx;
     const r = e.radius * (0.6 + 0.4 * pop);
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath();
-    if (e.kind === 'dasher') {
+    if (e.kind === 'grunt') {
+      // Plain: the absence of a shape is its shape.
+    } else if (e.kind === 'runner') {
+      ctx.arc(x, y, r * 0.3, 0, TAU);
+      ctx.fill();
+    } else if (e.kind === 'tank') {
+      const h = r * 0.38;
+      ctx.rect(x - h, y - h, h * 2, h * 2);
+      ctx.fill();
+    } else if (e.kind === 'dasher') {
       // Arrowhead pointing where it is heading.
       const ax = e.aimX;
       const ay = e.aimY;
@@ -179,9 +211,9 @@ export class Renderer {
       ctx.lineTo(ex + ay * w, ey - ax * w);
       ctx.lineTo(x + ay * w, y - ax * w);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(47,191,168,0.12)';
+      ctx.fillStyle = this.palette.dasherLaneFill;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(47,191,168,0.7)';
+      ctx.strokeStyle = this.palette.dasherLaneEdge;
       ctx.lineWidth = 1.5;
       ctx.stroke();
       // The lane fills from the dasher outward; full = it goes now.
@@ -193,11 +225,11 @@ export class Renderer {
       ctx.lineTo(fx + ay * w, fy - ax * w);
       ctx.lineTo(x + ay * w, y - ax * w);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(47,191,168,0.28)';
+      ctx.fillStyle = this.palette.dasherLaneProgress;
       ctx.fill();
     } else if (e.kind === 'spitter') {
       const k = Math.min(1, (SPIT_WINDUP_TICKS - e.modeTicks + alpha) / SPIT_WINDUP_TICKS);
-      ctx.strokeStyle = 'rgba(219,97,162,0.85)';
+      ctx.strokeStyle = this.palette.spitterAim;
       ctx.globalAlpha = 0.35 + 0.65 * k;
       ctx.setLineDash(DASH);
       ctx.lineWidth = 2;
@@ -217,18 +249,20 @@ export class Renderer {
   private drawBolts(s: SimState, alpha: number): void {
     const ctx = this.ctx;
     const r = SPITTER.boltRadius;
-    for (const b of s.bolts) {
+    const bolts = s.bolts;
+    for (let i = 0; i < bolts.length; i++) {
+      const b = bolts[i];
       const x = lerp(b.prevX, b.x, alpha);
       const y = lerp(b.prevY, b.y, alpha);
       // Short trail behind the bolt shows which way it is flying.
-      ctx.strokeStyle = 'rgba(255,122,198,0.35)';
+      ctx.strokeStyle = this.palette.boltTrail;
       ctx.lineWidth = r * 1.4;
       ctx.beginPath();
       ctx.moveTo(x - b.vx * 0.06, y - b.vy * 0.06);
       ctx.lineTo(x, y);
       ctx.stroke();
-      ctx.fillStyle = '#ff7ac6';
-      ctx.strokeStyle = '#3a0d24';
+      ctx.fillStyle = this.palette.bolt;
+      ctx.strokeStyle = this.palette.boltEdge;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, TAU);
@@ -239,24 +273,30 @@ export class Renderer {
 
   private drawProjectiles(s: SimState, alpha: number): void {
     const ctx = this.ctx;
-    ctx.fillStyle = '#ffd76a';
-    for (const pr of s.projectiles) {
+    ctx.fillStyle = this.palette.projectile;
+    const list = s.projectiles;
+    for (let i = 0; i < list.length; i++) {
+      const pr = list[i];
       ctx.beginPath();
       ctx.arc(lerp(pr.prevX, pr.x, alpha), lerp(pr.prevY, pr.y, alpha), 5, 0, TAU);
       ctx.fill();
     }
   }
 
-  private drawPlayer(s: SimState, x: number, y: number, alpha: number): void {
+  /** Interpolates its own position: passing fresh doubles in would box them every frame. */
+  private drawPlayer(s: SimState, alpha: number): void {
     const ctx = this.ctx;
     const p = s.player;
+    const x = lerp(p.prevX, p.x, alpha);
+    const y = lerp(p.prevY, p.y, alpha);
     const R = PLAYER.radius;
 
-    ctx.fillStyle = p.hurt > 0 ? '#ff8080' : '#4aa3ff';
+    const pal = this.palette;
+    ctx.fillStyle = p.hurt > 0 ? pal.playerHurt : pal.player;
     ctx.beginPath();
     ctx.arc(x, y, R, 0, TAU);
     ctx.fill();
-    ctx.strokeStyle = '#cfe6ff';
+    ctx.strokeStyle = pal.playerEdge;
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -271,7 +311,7 @@ export class Renderer {
     if (p.windupTicks > 0) {
       const windup = s.attack.windupTicks;
       const k = Math.min(1, (windup - p.windupTicks + alpha) / windup);
-      ctx.strokeStyle = '#ffcc4d';
+      ctx.strokeStyle = pal.windup;
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.arc(x, y, R + 7, -Math.PI / 2, -Math.PI / 2 + k * TAU);
@@ -286,7 +326,7 @@ export class Renderer {
     const fill = ready
       ? 1
       : Math.min(1, 1 - Math.max(0, p.cooldownTicks - alpha) / s.attack.intervalTicks);
-    ctx.fillStyle = ready ? '#7ee787' : '#58a6ff';
+    ctx.fillStyle = ready ? pal.timerReady : pal.timerFill;
     ctx.fillRect(x - bw / 2, y + R + 8, bw * fill, 5);
   }
 }

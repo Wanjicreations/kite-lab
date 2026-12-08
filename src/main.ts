@@ -10,6 +10,7 @@ import { Viewport } from './core/viewport';
 import { ARENA } from './maps/arena';
 import { DebugOverlay } from './render/debug';
 import { FxSystem } from './render/fx';
+import { COLORBLIND, STANDARD } from './render/palette';
 import { Renderer } from './render/renderer';
 import { clearEvents, createState, enemyAt, stepSim, summarize, type SimState } from './sim';
 import { desktop } from './desktop';
@@ -82,7 +83,12 @@ function applySettings(next: Settings): void {
   inputOptions.keys = settings.keys;
   inputOptions.leftClickAttackMove = settings.leftClickAttackMove;
   audio.setVolume(settings.volume, settings.muted);
+  applyPalette();
   menu.update(settings);
+}
+
+function applyPalette(): void {
+  renderer.palette = fx.palette = settings.colorblind ? COLORBLIND : STANDARD;
 }
 
 const settingsPanel = new SettingsPanel(() => settings, applySettings);
@@ -96,6 +102,7 @@ const menu = new Menu(
 );
 menu.update(settings);
 audio.setVolume(settings.volume, settings.muted);
+applyPalette();
 const pauseUi = new PauseOverlay(
   () => setPaused(false),
   () => {

@@ -4,6 +4,7 @@
 
 import { FX_LIFETIME } from '../config';
 import type { SimEvent } from '../sim';
+import { STANDARD, type Palette } from './palette';
 
 type FxKind = 'move' | 'amove' | 'atk' | 'miss' | 'cancel' | 'dmg' | 'kill' | 'puff';
 
@@ -35,6 +36,8 @@ function label(sign: '-' | '+', v: number): string {
 export class FxSystem {
   private readonly pool: Fx[] = [];
   private next = 0;
+  /** Set by the game alongside the renderer's palette. */
+  palette: Palette = STANDARD;
 
   constructor() {
     for (let i = 0; i < POOL_SIZE; i++) {
@@ -82,7 +85,8 @@ export class FxSystem {
   }
 
   update(dt: number): void {
-    for (const f of this.pool) {
+    for (let i = 0; i < this.pool.length; i++) {
+      const f = this.pool[i];
       if (!f.active) continue;
       f.t += dt;
       if (f.t >= FX_LIFETIME) f.active = false;
@@ -91,14 +95,15 @@ export class FxSystem {
 
   /** Ground-level effects, drawn under units. */
   drawUnder(ctx: CanvasRenderingContext2D): void {
-    for (const f of this.pool) {
+    for (let i = 0; i < this.pool.length; i++) {
+      const f = this.pool[i];
       if (!f.active) continue;
       const k = f.t / FX_LIFETIME;
       if (f.kind === 'move' || f.kind === 'amove') {
         if (k > 0.5) continue;
         const kk = k / 0.5;
         ctx.globalAlpha = 1 - kk;
-        ctx.strokeStyle = f.kind === 'move' ? 'rgb(110,255,150)' : 'rgb(255,100,100)';
+        ctx.strokeStyle = f.kind === 'move' ? this.palette.moveRing : this.palette.attackMoveRing;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(f.x, f.y, 16 * (1 - kk) + 4, 0, Math.PI * 2);
@@ -107,7 +112,7 @@ export class FxSystem {
         if (k > 0.35) continue;
         const kk = k / 0.35;
         ctx.globalAlpha = 1 - kk;
-        ctx.strokeStyle = 'rgb(255,122,198)';
+        ctx.strokeStyle = this.palette.bolt;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(f.x, f.y, 4 + 10 * kk, 0, Math.PI * 2);
@@ -115,7 +120,7 @@ export class FxSystem {
       } else if (f.kind === 'miss') {
         if (k > 0.5) continue;
         ctx.globalAlpha = 1 - k * 2;
-        ctx.strokeStyle = 'rgb(255,200,60)';
+        ctx.strokeStyle = this.palette.nearMiss;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(f.x - 7, f.y - 7);
@@ -131,32 +136,33 @@ export class FxSystem {
   /** Text and target pops, drawn over units. */
   drawOver(ctx: CanvasRenderingContext2D): void {
     ctx.textAlign = 'center';
-    for (const f of this.pool) {
+    for (let i = 0; i < this.pool.length; i++) {
+      const f = this.pool[i];
       if (!f.active) continue;
       const k = f.t / FX_LIFETIME;
       switch (f.kind) {
         case 'dmg':
           ctx.globalAlpha = 1 - k;
-          ctx.fillStyle = 'rgb(255,90,90)';
+          ctx.fillStyle = this.palette.damageText;
           ctx.font = FONT_NUMBER;
           ctx.fillText(label('-', f.val), f.x, f.y - k * 30);
           break;
         case 'kill':
           ctx.globalAlpha = 1 - k;
-          ctx.fillStyle = 'rgb(200,155,60)';
+          ctx.fillStyle = this.palette.killText;
           ctx.font = FONT_NUMBER;
           ctx.fillText(label('+', f.val), f.x, f.y - 10 - k * 30);
           break;
         case 'cancel':
           ctx.globalAlpha = 1 - k;
-          ctx.fillStyle = 'rgb(255,200,60)';
+          ctx.fillStyle = this.palette.cancelText;
           ctx.font = FONT_CANCEL;
           ctx.fillText('auto cancelled', f.x, f.y - k * 20);
           break;
         case 'atk':
           if (k > 0.4) break;
           ctx.globalAlpha = 1 - k / 0.4;
-          ctx.strokeStyle = 'rgb(255,80,80)';
+          ctx.strokeStyle = this.palette.attackPop;
           ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.arc(f.x, f.y, 26 - k * 25, 0, Math.PI * 2);

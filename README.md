@@ -103,6 +103,13 @@ speed each run used. Runs at every speed share one history and best score per
 difficulty. Everything is saved in your browser (or, in
 the Windows app, in the app's own data folder).
 
+**Colour-blind friendly colours** (Settings → Visuals, off by default) switches to the
+Okabe–Ito palette, which stays distinct with red-green and blue-yellow colour
+blindness: grunts vermillion, runners orange, tanks pink, dashers green, spitters yellow
+and you sky blue. Move and attack-move clicks become blue and vermillion instead of
+green and red. Every enemy kind also gets its own shape inside (runners a dot, tanks a
+square), so no information is carried by colour alone.
+
 Sounds are short and synthesized in the browser with the Web Audio API (no audio
 files): shot fired, hit, kill, cancelled auto and taking damage. Sound starts after your
 first click or key press, as browsers require.
@@ -198,7 +205,13 @@ Design rules:
   time and applied at the start of the next sim tick. The renderer only reads state.
 - **Fixed timestep:** the sim runs at 180 ticks per second whatever the monitor's
   refresh rate; rendering interpolates between the last two ticks.
-- **No per-frame allocation:** enemies, projectiles, bolts, sim events and effects are pooled.
+- **Little per-frame garbage:** enemies, projectiles, bolts, sim events and effects are
+  pooled, so the garbage collector has little to do mid-run. Hot loops use indexed `for`
+  instead of `for…of` (V8 creates an iterator object for those until a function is
+  fully optimized), HUD numbers come from cached strings, and the renderer copies the
+  per-enemy palette values into flat fields rather than looking them up through the
+  nested palette object every enemy, every frame. On Hard with 17 enemies a frame's
+  drawing allocates under 200 bytes.
 - The sim reports what happened through events (`fire`, `hit`, `kill`, `cancel`, …),
   which drive the visual effects.
 

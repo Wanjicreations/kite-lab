@@ -18,6 +18,8 @@ export interface Settings {
   attackSpeed: number;
   /** Dashers and spitters join the enemy mix. */
   extraEnemies: boolean;
+  /** Colours that stay distinct with colour blindness, plus a shape in every enemy. */
+  colorblind: boolean;
   /** Master volume, 0..1. */
   volume: number;
   muted: boolean;
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   difficulty: 'normal',
   attackSpeed: ATTACK_SPEED.default,
   extraEnemies: true,
+  colorblind: false,
   volume: 0.6,
   muted: false,
   lockCursor: true,
@@ -117,6 +120,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     difficulty,
     attackSpeed,
     extraEnemies: bool(r.extraEnemies, d.extraEnemies),
+    colorblind: bool(r.colorblind, d.colorblind),
     volume,
     muted: bool(r.muted, d.muted),
     lockCursor: bool(r.lockCursor, d.lockCursor),

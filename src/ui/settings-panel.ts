@@ -24,6 +24,7 @@ export class SettingsPanel {
   private readonly extra = byId('setExtra', HTMLInputElement);
   private readonly lcam = byId('setLcam', HTMLInputElement);
   private readonly range = byId('setRange', HTMLInputElement);
+  private readonly colorblind = byId('setColorblind', HTMLInputElement);
   private readonly vol = byId('setVol', HTMLInputElement);
   private readonly volOut = byId('setVolOut', HTMLOutputElement);
   private readonly mute = byId('setMute', HTMLInputElement);
@@ -54,6 +55,9 @@ export class SettingsPanel {
     this.extra.addEventListener('change', () => update({ extraEnemies: this.extra.checked }));
     this.lcam.addEventListener('change', () => update({ leftClickAttackMove: this.lcam.checked }));
     this.range.addEventListener('change', () => update({ showRange: this.range.checked }));
+    this.colorblind.addEventListener('change', () =>
+      update({ colorblind: this.colorblind.checked }),
+    );
     this.vol.addEventListener('input', () => update({ volume: Number(this.vol.value) / 100 }));
     this.mute.addEventListener('change', () => update({ muted: this.mute.checked }));
     this.lockCursor.addEventListener('change', () =>
@@ -134,6 +138,7 @@ export class SettingsPanel {
     this.extra.checked = s.extraEnemies;
     this.lcam.checked = s.leftClickAttackMove;
     this.range.checked = s.showRange;
+    this.colorblind.checked = s.colorblind;
     const pct = Math.round(s.volume * 100);
     this.vol.value = String(pct);
     this.volOut.value = `${pct}%`;

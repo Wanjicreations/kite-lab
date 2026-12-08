@@ -1,6 +1,7 @@
 import { PLAYER, RUN } from '../config';
 import type { MapDef } from '../maps/types';
 import type { SimState } from '../sim';
+import type { Palette } from './palette';
 
 export interface HudInfo {
   armed: boolean;
@@ -21,8 +22,17 @@ class NumberText {
   }
 }
 
-// Time is keyed in tenths of a second, the precision shown.
-const timeText = new NumberText((tenths) => `${(tenths / 10).toFixed(1)}s`);
+// Time is shown in tenths of a second: only 601 strings ever occur, so each is built
+// once and reused for the rest of the session.
+const timeStrings: string[] = [];
+function timeText(tenths: number): string {
+  let t = timeStrings[tenths];
+  if (t === undefined) {
+    t = `${(tenths / 10).toFixed(1)}s`;
+    timeStrings[tenths] = t;
+  }
+  return t;
+}
 const scoreText = new NumberText((v) => `Score ${v}`);
 const killsText = new NumberText((v) => `Kills ${v}`);
 const hpText = new NumberText((v) => `${v} / ${PLAYER.maxHp}`);
@@ -37,6 +47,7 @@ export function drawHud(
   s: SimState,
   map: MapDef,
   info: HudInfo,
+  pal: Palette,
 ): void {
   const ax = map.bounds.x;
   const p = s.player;
@@ -47,7 +58,7 @@ export function drawHud(
   ctx.fillRect(ax, 10, 520, 40);
   ctx.font = FONT_BIG;
   ctx.fillStyle = '#e6edf3';
-  ctx.fillText(timeText.get(Math.round(left * 10)), ax + 12, 37);
+  ctx.fillText(timeText(Math.round(left * 10)), ax + 12, 37);
   ctx.fillStyle = '#c89b3c';
   ctx.fillText(scoreText.get(s.score), ax + 100, 37);
   ctx.fillStyle = '#e6edf3';
@@ -56,7 +67,7 @@ export function drawHud(
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.fillRect(ax + 350, 22, 160, 16);
   const hpk = p.hp / PLAYER.maxHp;
-  ctx.fillStyle = hpk > 0.5 ? '#3fb950' : hpk > 0.25 ? '#d29922' : '#f85149';
+  ctx.fillStyle = hpk > 0.5 ? pal.hpHigh : hpk > 0.25 ? pal.hpMid : pal.hpLow;
   ctx.fillRect(ax + 350, 22, 160 * hpk, 16);
   ctx.fillStyle = '#fff';
   ctx.font = FONT_SMALL;
