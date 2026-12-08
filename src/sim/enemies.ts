@@ -203,7 +203,7 @@ export function updateEnemies(state: SimState): void {
       // A lunge can land at most once: the contact cooldown outlasts it.
       if (e.mode === 'dash') state.stats.dodgeFails++;
       p.hurt = PLAYER.hurtFlash;
-      emit(state, 'damage', p.x, p.y - 26, e.damage);
+      emit(state, 'damage', p.x, p.y, e.damage);
     }
   }
 }

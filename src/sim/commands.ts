@@ -99,7 +99,7 @@ function groundMove(state: SimState, x: number, y: number, hold: boolean, nearMi
     emit(state, 'nearMiss', x, y);
   }
   issueMove(state, x, y, false);
-  emit(state, 'moveOrder', x, y);
+  emit(state, 'moveOrder', x, y, nearMiss ? 1 : 0);
   state.holdMove = hold;
 }
 
@@ -115,6 +115,7 @@ export function applyCommand(state: SimState, cmd: Command): void {
       const e = findAlive(state, cmd.targetId);
       if (e) {
         state.stats.clean++;
+        emit(state, 'targetClick', cmd.x, cmd.y);
         issueAttack(state, e);
         emit(state, 'attackOrder', e.x, e.y);
         state.holdMove = false;

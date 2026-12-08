@@ -54,7 +54,7 @@ export function updateBolts(state: SimState): void {
       p.hp -= SPITTER.boltDamage;
       st.damageTaken += SPITTER.boltDamage;
       p.hurt = PLAYER.hurtFlash;
-      emit(state, 'damage', p.x, p.y - 26, SPITTER.boltDamage);
+      emit(state, 'damage', p.x, p.y, SPITTER.boltDamage);
     } else if (blocked(state, b)) {
       b.done = true;
       st.dodgeChances++;

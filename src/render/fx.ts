@@ -63,11 +63,11 @@ export class FxSystem {
         case 'nearMiss':
           this.add('miss', ev.x, ev.y, 0);
           break;
-        case 'cancel':
-          this.add('cancel', ev.x, ev.y, 0);
+        case 'cancel': // text above the player
+          this.add('cancel', ev.x, ev.y - 30, 0);
           break;
         case 'damage':
-          this.add('dmg', ev.x, ev.y, ev.value);
+          this.add('dmg', ev.x, ev.y - 26, ev.value);
           break;
         case 'kill':
           this.add('kill', ev.x, ev.y, ev.value);

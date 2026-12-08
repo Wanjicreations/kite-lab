@@ -1,9 +1,12 @@
 import type { DifficultyKey } from '../config';
 import { coachingTip } from '../coach';
 import type { RunRecord } from '../history';
+import type { MapDef } from '../maps/types';
+import type { RunLog } from '../review';
 import type { StatsSummary } from '../sim';
 import { byId, setVisible } from './dom';
 import { attackSpeedLabel } from '../settings';
+import { reviewPanel } from './review-map';
 import { trendTile } from './trend';
 
 export interface RunResult {
@@ -19,6 +22,9 @@ export interface RunResult {
   previousBest: number;
   /** Recent runs on this difficulty, oldest first, ending with this one. */
   history: readonly RunRecord[];
+  /** Clicks, mistakes and path, for the click map. */
+  log: RunLog;
+  map: MapDef;
 }
 
 const fmtInt = (v: number): string => Math.round(v).toLocaleString('en-US');
@@ -34,6 +40,8 @@ export class ResultsOverlay {
   private readonly box = byId('statsBox');
   private readonly coach = byId('coachTip');
   private readonly trends = byId('trendBox');
+  private readonly review = byId('reviewBox');
+  private disposeReview: (() => void) | null = null;
 
   constructor(onAgain: () => void, onMenu: () => void) {
     byId('againBtn', HTMLButtonElement).addEventListener('click', onAgain);
@@ -58,6 +66,10 @@ export class ResultsOverlay {
         ? tile(`${s.dodged}%`, 'Dodged', `Lunges and bolts that missed you (${s.dodgeChances})`)
         : '');
     this.showTrends(r);
+    this.disposeReview?.();
+    const panel = reviewPanel({ log: r.log, map: r.map, timeSurvived: s.timeSurvived });
+    this.disposeReview = panel.dispose;
+    this.review.replaceChildren(panel.root);
     const tip = coachingTip(s, r.survived);
     const label = document.createElement('b');
     label.textContent = tip.area === 'none' ? 'Nice: ' : 'Coach: ';

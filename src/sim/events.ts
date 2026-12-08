@@ -2,15 +2,16 @@
 // audio layer into sounds; the sim never draws or plays anything itself.
 
 export type SimEventType =
-  | 'moveOrder' // ground right-click (green ring)
+  | 'moveOrder' // ground right-click (green ring); value = 1 if it was a near-miss
   | 'attackMoveOrder' // attack-move with no target in range (red ring)
   | 'attackOrder' // an enemy was targeted (red ring on the enemy)
+  | 'targetClick' // a right-click landed on an enemy; at the click point (run review only)
   | 'nearMiss' // ground right-click close to an enemy (yellow X)
-  | 'cancel' // moved during wind-up
+  | 'cancel' // moved during wind-up; at the player
   | 'fire' // projectile released
   | 'hit' // projectile landed
   | 'kill' // enemy died; value = score
-  | 'damage' // player took damage (contact or bolt); value = amount
+  | 'damage' // player took damage (contact or bolt), at the player; value = amount
   | 'dashWindup' // a dasher started showing its lane
   | 'enemyShot' // a spitter released a bolt
   | 'boltBlocked' // a bolt hit a pillar or wall

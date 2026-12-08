@@ -28,6 +28,7 @@ import {
   saveSettings,
 } from './ui/storage';
 import { addRun, makeRecord } from './history';
+import { createRunLog, recordEvents, recordPath } from './review';
 import type { Settings } from './settings';
 
 const map = ARENA;
@@ -43,6 +44,8 @@ let paused = false;
 let endHandled = false;
 let showRange = true;
 let ticksThisFrame = 0;
+/** This run's clicks, mistakes and path, for the results-screen click map. */
+let runLog = createRunLog();
 
 let settings: Settings = loadSettings();
 const inputOptions: InputOptions = {
@@ -119,6 +122,8 @@ function startGame(): void {
   });
   paused = false;
   endHandled = false;
+  runLog = createRunLog();
+  recordPath(runLog, 0, state.player.x, state.player.y);
   fx.clear();
   input.reset();
   menu.hide();
@@ -170,6 +175,8 @@ function endRun(s: SimState): void {
     summary,
     previousBest,
     history: history[s.difficultyKey] ?? [],
+    log: runLog,
+    map,
   });
 }
 
@@ -210,6 +217,8 @@ const loop = startLoop(DT, {
     if (s) {
       fx.consume(s.events, s.eventCount);
       audio.consume(s.events, s.eventCount);
+      recordEvents(runLog, s.events, s.eventCount);
+      recordPath(runLog, s.tick, s.player.x, s.player.y);
       clearEvents(s);
       if (s.status !== 'running' && !endHandled) endRun(s);
     }

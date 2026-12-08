@@ -158,6 +158,13 @@ newest 20 are kept per difficulty, in your browser): a small trend line for scor
 for kite efficiency, this run's change against your average, and each run's value on
 hover.
 
+Beside the stats, **Where it happened** maps the run onto the arena: near-misses
+(yellow ✕), cancelled autos (blue ring), hits taken (magenta diamond), clicks on enemies
+(light dot), move clicks (grey dot, off by default) and the path you walked. The chips
+above the map switch each layer on and off and show its count. The timeline under the map
+lays the same mistakes out over the minute; hover it (or any mark) to see where you were
+at that moment, with everything more than a second away faded out.
+
 At the top of the results, a **coaching tip** points at the weakest part of the run:
 cancelled autos, click accuracy, kiting, attack uptime, dodging, or getting caught early. A stat
 only counts once there's enough data to judge it (for example at least 5 target clicks
@@ -171,6 +178,7 @@ src/
   config.ts        every gameplay number (from the prototype) and difficulty settings
   core/            fixed-timestep loop, input -> commands, seeded RNG, viewport
   sim/             pure game logic: state, commands, player, enemies, projectiles, bolts, stats
+  review.ts        run log for the results-screen click map (built from sim events)
   render/          canvas renderer, cached arena layer, HUD, effects, F3 overlay
   ui/              DOM overlays (menu, pause, results) and localStorage helpers
   maps/            map definitions as plain data
