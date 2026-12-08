@@ -5,6 +5,7 @@ import { ATTACK_INTERVAL_TICKS, PLAYER, WINDUP_TICKS } from '../config';
 import type { Viewport } from '../core/viewport';
 import type { MapDef } from '../maps/types';
 import type { Enemy, SimState } from '../sim';
+import { ArenaLayer } from './arena-layer';
 import type { FxSystem } from './fx';
 import { drawHud, type HudInfo } from './hud';
 
@@ -21,10 +22,13 @@ const ENEMY_COLORS: Record<string, string> = {
 };
 
 const TAU = Math.PI * 2;
+const DASH = [6, 8];
+const NO_DASH: number[] = [];
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
+  private readonly arena: ArenaLayer;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -34,6 +38,7 @@ export class Renderer {
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) throw new Error('Canvas 2D is not supported');
     this.ctx = ctx;
+    this.arena = new ArenaLayer(map);
   }
 
   /** The canvas 2D context, for overlays drawn after the world (e.g. the F3 panel). */
@@ -43,13 +48,9 @@ export class Renderer {
 
   draw(s: SimState | null, alpha: number, fx: FxSystem, opts: RenderOptions): void {
     const { ctx, view, map } = this;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = map.colors.backdrop;
-    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    ctx.setTransform(view.scale, 0, 0, view.scale, view.ox, view.oy);
-
-    this.drawArena();
+    this.arena.draw(ctx, view, this.canvas.width, this.canvas.height);
     if (!s) return;
+    ctx.setTransform(view.scale, 0, 0, view.scale, view.ox, view.oy);
 
     const p = s.player;
     const px = lerp(p.prevX, p.x, alpha);
@@ -65,13 +66,13 @@ export class Renderer {
 
     if (p.hasDest && !p.target) {
       ctx.strokeStyle = p.attackMove ? 'rgba(255,110,110,0.35)' : 'rgba(120,255,160,0.3)';
-      ctx.setLineDash([6, 8]);
+      ctx.setLineDash(DASH);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(px, py);
       ctx.lineTo(p.destX, p.destY);
       ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.setLineDash(NO_DASH);
     }
 
     fx.drawUnder(ctx);
@@ -80,43 +81,6 @@ export class Renderer {
     this.drawPlayer(s, px, py, alpha);
     fx.drawOver(ctx);
     drawHud(ctx, s, map, opts);
-  }
-
-  private drawArena(): void {
-    const { ctx, map } = this;
-    const b = map.bounds;
-    const c = map.colors;
-    ctx.fillStyle = c.outside;
-    ctx.fillRect(0, 0, map.world.w, map.world.h);
-    ctx.fillStyle = c.floor;
-    ctx.fillRect(b.x, b.y, b.w, b.h);
-
-    ctx.strokeStyle = c.grid;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = b.x; x <= b.x + b.w; x += 60) {
-      ctx.moveTo(x, b.y);
-      ctx.lineTo(x, b.y + b.h);
-    }
-    for (let y = b.y; y <= b.y + b.h; y += 60) {
-      ctx.moveTo(b.x, y);
-      ctx.lineTo(b.x + b.w, y);
-    }
-    ctx.stroke();
-
-    ctx.strokeStyle = c.border;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(b.x, b.y, b.w, b.h);
-
-    for (const pl of map.pillars) {
-      ctx.fillStyle = c.pillar;
-      ctx.beginPath();
-      ctx.arc(pl.x, pl.y, pl.r, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = c.pillarEdge;
-      ctx.lineWidth = 3;
-      ctx.stroke();
-    }
   }
 
   private drawEnemy(e: Enemy, alpha: number, targeted: boolean, hovered: boolean): void {
