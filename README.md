@@ -277,8 +277,19 @@ needs no sim changes.
 The arena's floor texture, shadows and vignette are generated from the map data by
 `src/render/arena-layer.ts`, so they adapt automatically.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request once the project is on
+GitHub:
+
+- **Lint, type-check, test, build** (Ubuntu): `npm ci`, `npm run lint`,
+  `npm run typecheck`, `npm test`, `npm run build`.
+- **Windows installer** (after the checks pass): builds the installer and portable exe
+  and keeps them for 14 days as the `kite-lab-windows` artifact on the run's page. It
+  never publishes anything.
+
 ## Not built yet
 
-- Auto-updates and CI builds (both need a GitHub repository to publish to).
+- Auto-updates (need somewhere to publish releases to).
 - Code signing for the Windows installer (needs a paid certificate), so Windows
   SmartScreen warns on first launch.
