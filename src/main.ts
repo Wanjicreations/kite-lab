@@ -7,7 +7,7 @@ import { startLoop } from './core/loop';
 import { Input, type InputOptions } from './core/input';
 import { randomSeed } from './core/rng';
 import { Viewport } from './core/viewport';
-import { ARENA } from './maps/arena';
+import { mapById } from './maps';
 import { DebugOverlay } from './render/debug';
 import { FxSystem } from './render/fx';
 import { COLORBLIND, STANDARD } from './render/palette';
@@ -29,10 +29,13 @@ import {
   saveSettings,
 } from './ui/storage';
 import { addRun, makeRecord } from './history';
+import { focusOf } from './report';
+import { historyKey } from './modes';
 import { createRunLog, recordEvents, recordPath } from './review';
 import type { Settings } from './settings';
 
-const map = ARENA;
+let settings: Settings = loadSettings();
+let map = mapById(settings.map);
 const canvas = byId('game', HTMLCanvasElement);
 const view = new Viewport(canvas, map.world.w, map.world.h);
 const renderer = new Renderer(canvas, view, map);
@@ -48,7 +51,6 @@ let ticksThisFrame = 0;
 /** This run's clicks, mistakes and path, for the results-screen click map. */
 let runLog = createRunLog();
 
-let settings: Settings = loadSettings();
 const inputOptions: InputOptions = {
   leftClickAttackMove: settings.leftClickAttackMove,
   keys: settings.keys,
@@ -84,6 +86,11 @@ function applySettings(next: Settings): void {
   inputOptions.leftClickAttackMove = settings.leftClickAttackMove;
   audio.setVolume(settings.volume, settings.muted);
   applyPalette();
+  if (!state) {
+    // The menu draws the chosen map behind it.
+    map = mapById(settings.map);
+    renderer.setMap(map);
+  }
   menu.update(settings);
 }
 
@@ -98,7 +105,7 @@ const menu = new Menu(
     menu.hide();
     settingsPanel.open(() => menu.show());
   },
-  (difficulty) => applySettings({ ...settings, difficulty }),
+  (choice) => applySettings({ ...settings, ...choice }),
 );
 menu.update(settings);
 audio.setVolume(settings.volume, settings.muted);
@@ -120,8 +127,11 @@ if (desktop) setupDesktopUi(desktop);
 
 function startGame(): void {
   showRange = settings.showRange;
+  map = mapById(settings.map);
+  renderer.setMap(map);
   state = createState({
     seed: randomSeed(),
+    mode: settings.mode,
     difficulty: settings.difficulty,
     attackSpeed: settings.attackSpeed,
     extraEnemies: settings.extraEnemies,
@@ -159,21 +169,32 @@ function quitToMenu(): void {
 function endRun(s: SimState): void {
   endHandled = true;
   input.reset();
+  const key = historyKey(s.mode, s.difficultyKey);
   const best = loadBest();
-  const previousBest = best[s.difficultyKey] ?? 0;
+  const previousBest = best[key] ?? 0;
   if (s.score > previousBest) {
-    best[s.difficultyKey] = s.score;
+    best[key] = s.score;
     saveBest(best);
   }
   const survived = s.status === 'won';
   const summary = summarize(s.stats, s.tick, s.attack.interval);
-  const history = addRun(
-    loadHistory(),
-    s.difficultyKey,
-    makeRecord(Date.now(), s.score, survived, summary, s.attack.attackSpeed, s.extraEnemies),
+  const record = makeRecord(
+    {
+      at: Date.now(),
+      score: s.score,
+      survived,
+      attackSpeed: s.attack.attackSpeed,
+      extraEnemies: s.extraEnemies,
+      mode: s.mode,
+      map: s.map.id,
+      focus: focusOf(s.mode, summary),
+    },
+    summary,
   );
+  const history = addRun(loadHistory(), key, record);
   saveHistory(history);
   results.show({
+    mode: s.mode,
     survived,
     score: s.score,
     difficulty: s.difficultyKey,
@@ -181,9 +202,9 @@ function endRun(s: SimState): void {
     extraEnemies: s.extraEnemies,
     summary,
     previousBest,
-    history: history[s.difficultyKey] ?? [],
+    history: history[key] ?? [],
     log: runLog,
-    map,
+    map: s.map,
   });
 }
 

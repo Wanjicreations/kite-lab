@@ -28,7 +28,7 @@ const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
-  private readonly arena: ArenaLayer;
+  private arena: ArenaLayer;
   private pal: Palette = STANDARD;
   // Flat copies of the palette's per-enemy values. Reading them through the nested
   // palette object in drawEnemy cost several hundred bytes of garbage a frame.
@@ -53,11 +53,18 @@ export class Renderer {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly view: Viewport,
-    private readonly map: MapDef,
+    private map: MapDef,
   ) {
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) throw new Error('Canvas 2D is not supported');
     this.ctx = ctx;
+    this.arena = new ArenaLayer(map);
+  }
+
+  /** Switches to another map (rebuilds the cached floor layer). */
+  setMap(map: MapDef): void {
+    if (map === this.map) return;
+    this.map = map;
     this.arena = new ArenaLayer(map);
   }
 

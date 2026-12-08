@@ -1,7 +1,8 @@
 import type { DifficultyKey } from '../config';
-import { coachingTip } from '../coach';
 import type { RunRecord } from '../history';
 import type { MapDef } from '../maps/types';
+import { MODES, type ModeKey } from '../modes';
+import { modeTip, resultTiles } from '../report';
 import type { RunLog } from '../review';
 import type { StatsSummary } from '../sim';
 import { byId, setVisible } from './dom';
@@ -10,6 +11,7 @@ import { reviewPanel } from './review-map';
 import { trendTile } from './trend';
 
 export interface RunResult {
+  mode: ModeKey;
   survived: boolean;
   score: number;
   difficulty: DifficultyKey;
@@ -18,9 +20,9 @@ export interface RunResult {
   /** Dashers and spitters were on. */
   extraEnemies: boolean;
   summary: StatsSummary;
-  /** Best score for this difficulty before this run. */
+  /** Best score for this mode and difficulty before this run. */
   previousBest: number;
-  /** Recent runs on this difficulty, oldest first, ending with this one. */
+  /** Recent runs on this mode and difficulty, oldest first, ending with this one. */
   history: readonly RunRecord[];
   /** Clicks, mistakes and path, for the click map. */
   log: RunLog;
@@ -50,27 +52,25 @@ export class ResultsOverlay {
 
   show(r: RunResult): void {
     const s = r.summary;
+    const mode = MODES[r.mode];
     const isBest = r.score > r.previousBest;
-    this.title.textContent = r.survived ? 'Survived! 🏹' : 'You got caught';
+    this.title.textContent = mode.hasHp
+      ? r.survived
+        ? 'Survived! 🏹'
+        : 'You got caught'
+      : `${mode.name}: time!`;
+    const classic = r.mode === 'kite' && !r.extraEnemies ? ' · classic enemies' : '';
     this.box.innerHTML =
-      `<div class="stat big"><b>${r.score}</b><span>${isBest ? 'NEW BEST' : `Best: ${r.previousBest}`} · ${r.difficulty} · ${attackSpeedLabel(r.attackSpeed)} attacks${r.extraEnemies ? '' : ' · classic enemies'}</span></div>` +
-      tile(s.kills, 'Kills') +
-      tile(`${s.timeSurvived.toFixed(1)}s`, 'Survived') +
-      tile(`${s.accuracy}%`, 'Target-click accuracy', 'Right-clicks on enemies vs. near-misses') +
-      tile(`${s.kiteEfficiency}%`, 'Kite efficiency', 'Time spent moving between autos') +
-      tile(`${s.uptime}%`, 'Attack uptime', 'How close you got to max DPS') +
-      tile(s.cancels, 'Cancelled autos', 'Moved during wind-up') +
-      tile(s.damageTaken, 'Damage taken') +
-      tile(s.apm, 'APM') +
-      (s.dodgeChances > 0
-        ? tile(`${s.dodged}%`, 'Dodged', `Lunges and bolts that missed you (${s.dodgeChances})`)
-        : '');
+      `<div class="stat big"><b>${r.score}</b><span>${isBest ? 'NEW BEST' : `Best: ${r.previousBest}`} · ${mode.name} · ${r.difficulty} · ${r.map.name} · ${attackSpeedLabel(r.attackSpeed)} attacks${classic}</span></div>` +
+      resultTiles(r.mode, s)
+        .map((t) => tile(t.value, t.label, t.hint))
+        .join('');
     this.showTrends(r);
     this.disposeReview?.();
     const panel = reviewPanel({ log: r.log, map: r.map, timeSurvived: s.timeSurvived });
     this.disposeReview = panel.dispose;
     this.review.replaceChildren(panel.root);
-    const tip = coachingTip(s, r.survived);
+    const tip = modeTip(r.mode, s, r.survived);
     const label = document.createElement('b');
     label.textContent = tip.area === 'none' ? 'Nice: ' : 'Coach: ';
     this.coach.replaceChildren(label, tip.text);
@@ -80,10 +80,9 @@ export class ResultsOverlay {
   private showTrends(r: RunResult): void {
     const runs = r.history;
     const heading = document.createElement('h2');
+    const where = `${MODES[r.mode].name.toLowerCase()} on ${r.difficulty}`;
     heading.textContent =
-      runs.length > 1
-        ? `Your last ${runs.length} runs on ${r.difficulty}`
-        : `Progress on ${r.difficulty}`;
+      runs.length > 1 ? `Your last ${runs.length} runs: ${where}` : `Progress: ${where}`;
     const grid = document.createElement('div');
     grid.className = 'stats';
     grid.append(
@@ -94,8 +93,8 @@ export class ResultsOverlay {
         formatDelta: (d) => signed(d, ''),
       }),
       trendTile({
-        label: 'Kite efficiency',
-        values: runs.map((x) => x.kiteEfficiency),
+        label: MODES[r.mode].focusLabel,
+        values: runs.map((x) => x.focus),
         format: (v) => `${fmtInt(v)}%`,
         formatDelta: (d) => signed(d, ' pts'),
         yMax: 100,

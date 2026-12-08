@@ -1,7 +1,6 @@
 // localStorage wrappers. Storage can throw (private mode, quota, disabled), so
 // every access is guarded and falls back to defaults.
 
-import type { DifficultyKey } from '../config';
 import { sanitizeHistory, type History } from '../history';
 import { sanitizeSettings, type Settings } from '../settings';
 
@@ -24,7 +23,8 @@ export function saveJson(key: string, value: unknown): void {
   }
 }
 
-export type BestScores = Partial<Record<DifficultyKey, number>>;
+/** Keyed by historyKey(mode, difficulty). */
+export type BestScores = Partial<Record<string, number>>;
 
 export const loadBest = (): BestScores => loadJson<BestScores>(BEST_KEY, {});
 export const saveBest = (best: BestScores): void => saveJson(BEST_KEY, best);

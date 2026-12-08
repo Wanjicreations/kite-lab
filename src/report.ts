@@ -1,0 +1,61 @@
+// What the results screen shows for each mode: the stat tiles, the headline
+// percentage tracked in the history, and the coaching tip. Pure (no DOM).
+
+import { coachingTip, type CoachTip } from './coach';
+import type { ModeKey } from './modes';
+import type { StatsSummary } from './sim';
+
+export interface Tile {
+  value: string | number;
+  label: string;
+  hint?: string;
+}
+
+/** The mode's headline percentage, stored with each run for the trend chart. */
+export function focusOf(mode: ModeKey, s: StatsSummary): number {
+  switch (mode) {
+    case 'kite':
+      return s.kiteEfficiency;
+  }
+}
+
+/** Stat tiles below the score, in display order. */
+export function resultTiles(mode: ModeKey, s: StatsSummary): Tile[] {
+  switch (mode) {
+    case 'kite':
+      return [
+        { value: s.kills, label: 'Kills' },
+        { value: `${s.timeSurvived.toFixed(1)}s`, label: 'Survived' },
+        {
+          value: `${s.accuracy}%`,
+          label: 'Target-click accuracy',
+          hint: 'Right-clicks on enemies vs. near-misses',
+        },
+        {
+          value: `${s.kiteEfficiency}%`,
+          label: 'Kite efficiency',
+          hint: 'Time spent moving between autos',
+        },
+        { value: `${s.uptime}%`, label: 'Attack uptime', hint: 'How close you got to max DPS' },
+        { value: s.cancels, label: 'Cancelled autos', hint: 'Moved during wind-up' },
+        { value: s.damageTaken, label: 'Damage taken' },
+        { value: s.apm, label: 'APM' },
+        ...(s.dodgeChances > 0
+          ? [
+              {
+                value: `${s.dodged}%`,
+                label: 'Dodged',
+                hint: `Lunges and bolts that missed you (${s.dodgeChances})`,
+              },
+            ]
+          : []),
+      ];
+  }
+}
+
+export function modeTip(mode: ModeKey, s: StatsSummary, survived: boolean): CoachTip {
+  switch (mode) {
+    case 'kite':
+      return coachingTip(s, survived);
+  }
+}

@@ -1,25 +1,9 @@
-import type { MapDef, Rect, SpawnEdge } from './types';
+import { sideEdges } from './edges';
+import type { MapDef, Rect } from './types';
 
 const W = 1600;
 const H = 900;
 const bounds: Rect = { x: 60, y: 60, w: W - 120, h: H - 120 };
-
-/** Enemies spawn this far inside the playable edge. */
-const SPAWN_INSET = 30;
-
-const left = bounds.x + SPAWN_INSET;
-const right = bounds.x + bounds.w - SPAWN_INSET;
-const top = bounds.y + SPAWN_INSET;
-const bottom = bounds.y + bounds.h - SPAWN_INSET;
-
-// Order matches the prototype's side index (0 left, 1 right, 2 top, 3 bottom) so a
-// seeded run consumes the RNG the same way the prototype's Math.random calls did.
-const spawnEdges: SpawnEdge[] = [
-  { from: { x: left, y: bounds.y }, to: { x: left, y: bounds.y + bounds.h } },
-  { from: { x: right, y: bounds.y }, to: { x: right, y: bounds.y + bounds.h } },
-  { from: { x: bounds.x, y: top }, to: { x: bounds.x + bounds.w, y: top } },
-  { from: { x: bounds.x, y: bottom }, to: { x: bounds.x + bounds.w, y: bottom } },
-];
 
 export const ARENA: MapDef = {
   id: 'arena',
@@ -33,7 +17,8 @@ export const ARENA: MapDef = {
     { x: 490, y: 640, r: 40 },
   ],
   playerStart: { x: W / 2, y: H / 2 },
-  spawnEdges,
+  // Enemies spawn 30 units inside the playable edge.
+  spawnEdges: sideEdges(bounds, 30),
   colors: {
     backdrop: '#06090d',
     outside: '#16202b',

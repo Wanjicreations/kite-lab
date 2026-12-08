@@ -15,7 +15,7 @@
     <div id="menu" class="overlay">
       <div class="panel">
         <h1>Kite <span>Lab</span></h1>
-        <p class="sub">
+        <p class="sub" id="modeBlurb">
           An ADC kiting trainer. Enemies chase you. Auto-attack them, then move between autos so
           they never reach you. Survive 60 seconds and score as high as you can.
         </p>
@@ -36,6 +36,14 @@
           <i>then</i> move.
         </div>
         <div class="opts">
+          <label
+            >Mode
+            <select id="optMode"></select
+          ></label>
+          <label
+            >Map
+            <select id="optMap"></select
+          ></label>
           <label
             >Difficulty
             <select id="optDiff">

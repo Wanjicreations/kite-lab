@@ -8,8 +8,14 @@ import {
   type DifficultyKey,
   type KeyBindings,
 } from './config';
+import { DEFAULT_MAP_ID, isMapId } from './maps';
+import { DEFAULT_MODE, isModeKey, type ModeKey } from './modes';
 
 export interface Settings {
+  /** Training mode for the next run. */
+  mode: ModeKey;
+  /** Map id for the next run. */
+  map: string;
   keys: KeyBindings;
   leftClickAttackMove: boolean;
   showRange: boolean;
@@ -28,6 +34,8 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
+  mode: DEFAULT_MODE,
+  map: DEFAULT_MAP_ID,
   keys: DEFAULT_KEYS,
   leftClickAttackMove: false,
   showRange: true,
@@ -114,6 +122,8 @@ export function sanitizeSettings(raw: unknown): Settings {
       : d.attackSpeed;
 
   return {
+    mode: isModeKey(r.mode) ? r.mode : d.mode,
+    map: isMapId(r.map) ? r.map : d.map,
     keys,
     leftClickAttackMove: bool(r.leftClickAttackMove, d.leftClickAttackMove),
     showRange: bool(r.showRange, d.showRange),

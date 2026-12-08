@@ -11,6 +11,7 @@ import type { EnemyKind } from '../config';
 import { createRng, type Rng } from '../core/rng';
 import { ARENA } from '../maps/arena';
 import type { MapDef } from '../maps/types';
+import type { ModeKey } from '../modes';
 import { createStats, type Stats } from './stats';
 import type { SimEvent } from './events';
 
@@ -100,6 +101,7 @@ export type RunStatus = 'running' | 'won' | 'lost';
 
 export interface SimState {
   readonly seed: number;
+  readonly mode: ModeKey;
   readonly difficultyKey: DifficultyKey;
   readonly difficulty: Difficulty;
   /** Attack speed and timing for this run (fixed once the run starts). */
@@ -107,6 +109,8 @@ export interface SimState {
   /** Dashers and spitters can spawn. */
   readonly extraEnemies: boolean;
   readonly map: MapDef;
+  /** Damage one of the player's shots deals. */
+  readonly playerDamage: number;
   rng: Rng;
   tick: number;
   /** tick / TICK_HZ, kept for readability. */
@@ -142,6 +146,8 @@ export interface SimState {
 
 export interface CreateStateOptions {
   seed: number;
+  /** Training mode; defaults to kiting. */
+  mode?: ModeKey;
   difficulty?: DifficultyKey;
   /** Attacks per second; defaults to the prototype's 0.9. */
   attackSpeed?: number;
@@ -154,13 +160,16 @@ export function createState(opts: CreateStateOptions): SimState {
   const map = opts.map ?? ARENA;
   const difficultyKey = opts.difficulty ?? 'normal';
   const { x, y } = map.playerStart;
+  const mode = opts.mode ?? 'kite';
   return {
     seed: opts.seed,
+    mode,
     difficultyKey,
     difficulty: DIFFICULTIES[difficultyKey],
     attack: attackTiming(opts.attackSpeed ?? PLAYER.attackSpeed),
     extraEnemies: opts.extraEnemies ?? false,
     map,
+    playerDamage: PLAYER.damagePerHit,
     rng: createRng(opts.seed),
     tick: 0,
     time: 0,
