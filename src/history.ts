@@ -18,11 +18,11 @@ export interface RunRecord {
   attackSpeed: number;
   /** Dashers and spitters were on (runs saved before they existed: false). */
   extraEnemies: boolean;
-  /** Training mode (runs saved before modes existed: kiting). */
+  /** Training mode (runs saved before modes existed: survival, the original horde). */
   mode: ModeKey;
   /** Map id (runs saved before maps existed: the arena). */
   map: string;
-  /** The mode's headline percentage (kiting: kite efficiency). */
+  /** The mode's headline percentage (kiting and survival: kite efficiency). */
   focus: number;
   timeSurvived: number;
   kills: number;
@@ -105,7 +105,7 @@ const NUMBER_FIELDS = [
   'apm',
 ] as const;
 
-function sanitizeRun(raw: unknown): RunRecord | null {
+function sanitizeRun(raw: unknown, survival: boolean): RunRecord | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
   for (const f of NUMBER_FIELDS) {
@@ -117,7 +117,9 @@ function sanitizeRun(raw: unknown): RunRecord | null {
       ? r.attackSpeed
       : ATTACK_SPEED.default;
   const extraEnemies = typeof r.extraEnemies === 'boolean' ? r.extraEnemies : false;
-  const mode = isModeKey(r.mode) ? r.mode : 'kite';
+  // Plain difficulty keys hold survival runs, including ones saved as 'kite' before the
+  // horde was renamed Survival.
+  const mode = survival ? 'survival' : isModeKey(r.mode) ? r.mode : 'kite';
   const map = isMapId(r.map) ? r.map : DEFAULT_MAP_ID;
   const focus =
     typeof r.focus === 'number' && Number.isFinite(r.focus)
@@ -134,7 +136,10 @@ export function sanitizeHistory(raw: unknown): History {
   for (const key of allHistoryKeys()) {
     const list = r[key];
     if (!Array.isArray(list)) continue;
-    const runs = list.map(sanitizeRun).filter((x): x is RunRecord => x !== null);
+    const survival = key in DIFFICULTIES;
+    const runs = list
+      .map((run) => sanitizeRun(run, survival))
+      .filter((x): x is RunRecord => x !== null);
     if (runs.length > 0) out[key] = runs.slice(-HISTORY_LIMIT);
   }
   return out;

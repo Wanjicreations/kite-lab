@@ -4,6 +4,7 @@ import { updateBolts } from './bolts';
 import { updateDodge } from './dodge';
 import { updateLastHit } from './lasthit';
 import { updateFocus } from './focus';
+import { updateSkirmish } from './skirmish';
 import { MODES } from '../modes';
 import { emit } from './emit';
 import { updateEnemies, updateSpawner } from './enemies';
@@ -56,6 +57,8 @@ export function stepSim(state: SimState, commands: readonly Command[] = []): voi
     updateLastHit(state);
   } else if (state.mode === 'target') {
     updateFocus(state);
+  } else if (state.mode === 'kite') {
+    updateSkirmish(state);
   } else {
     updateSpawner(state);
     updateEnemies(state);

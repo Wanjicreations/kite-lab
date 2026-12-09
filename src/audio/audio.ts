@@ -12,6 +12,7 @@ const EVENT_SOUND: Partial<Record<SimEvent['type'], SoundKind>> = {
   cancel: 'cancel',
   damage: 'damage',
   dashWindup: 'lunge',
+  swingWindup: 'lunge',
   enemyShot: 'spit',
   boltBlocked: 'block',
   blastWarn: 'mark',

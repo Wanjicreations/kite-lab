@@ -1,7 +1,7 @@
 // Draws the world from sim state. Read-only: never mutates the state.
 // Positions are interpolated between the previous and current tick by `alpha`.
 
-import { DASHER, DODGE, PLAYER, SPITTER, secondsToTicks } from '../config';
+import { DASHER, DODGE, PLAYER, SKIRMISH, SPITTER, secondsToTicks } from '../config';
 import type { Viewport } from '../core/viewport';
 import type { MapDef } from '../maps/types';
 import { MODES } from '../modes';
@@ -25,6 +25,7 @@ const AIM_LINE = 170;
 const LANE_LENGTH = 2000;
 /** Enemies with more HP than this get a health bar instead of pips. */
 const MAX_PIPS = 8;
+const SWING_HALF = (SKIRMISH.swing.halfAngle * Math.PI) / 180;
 
 const TAU = Math.PI * 2;
 const DASH = [6, 8];
@@ -117,8 +118,11 @@ export class Renderer {
     fx.drawUnder(ctx);
     if (s.mode === 'dodge') this.drawDodgeWarnings(s);
     const enemies = s.enemies;
+    const swingTicks = secondsToTicks(SKIRMISH.swing.windup[s.difficultyKey]);
     for (let i = 0; i < enemies.length; i++) {
-      if (enemies[i].mode === 'windup') this.drawTelegraph(enemies[i], alpha);
+      const e = enemies[i];
+      if (e.mode === 'windup') this.drawTelegraph(e, alpha);
+      else if (e.mode === 'swing') this.drawSwing(e, alpha, swingTicks);
     }
     // The marked unit in target focus goes on top of the stack (it also wins clicks).
     let mark: Enemy | null = null;
@@ -156,6 +160,7 @@ export class Renderer {
       this.allMarkers ||
       e.kind === 'dasher' ||
       e.kind === 'spitter' ||
+      e.kind === 'brawler' ||
       e.kind === 'ranged' ||
       e.kind === 'priority'
     ) {
@@ -244,6 +249,16 @@ export class Renderer {
       const h = r * 0.38;
       ctx.rect(x - h, y - h, h * 2, h * 2);
       ctx.fill();
+    } else if (e.kind === 'brawler') {
+      // Diamond stretched toward where it faces (and will swing).
+      const ax = e.aimX;
+      const ay = e.aimY;
+      ctx.moveTo(x + ax * r * 0.62, y + ay * r * 0.62);
+      ctx.lineTo(x - ay * r * 0.32, y + ax * r * 0.32);
+      ctx.lineTo(x - ax * r * 0.3, y - ay * r * 0.3);
+      ctx.lineTo(x + ay * r * 0.32, y - ax * r * 0.32);
+      ctx.closePath();
+      ctx.fill();
     } else if (e.kind === 'dasher') {
       // Arrowhead pointing where it is heading.
       const ax = e.aimX;
@@ -316,6 +331,33 @@ export class Renderer {
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
+  }
+
+  /** Kiting: the cone a fighter is about to swing through, filling from the body outward.
+   *  Full = it lands; any part of you inside it then gets hit. */
+  private drawSwing(e: Enemy, alpha: number, totalTicks: number): void {
+    const ctx = this.ctx;
+    const pal = this.pal;
+    const x = lerp(e.prevX, e.x, alpha);
+    const y = lerp(e.prevY, e.y, alpha);
+    const k = Math.min(1, (totalTicks - e.modeTicks + alpha) / totalTicks);
+    const a = Math.atan2(e.aimY, e.aimX);
+    const r = e.radius + SKIRMISH.swing.reach;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.arc(x, y, r, a - SWING_HALF, a + SWING_HALF);
+    ctx.closePath();
+    ctx.fillStyle = pal.swingFill;
+    ctx.fill();
+    ctx.strokeStyle = pal.swingEdge;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.arc(x, y, e.radius + (r - e.radius) * k, a - SWING_HALF, a + SWING_HALF);
+    ctx.closePath();
+    ctx.fillStyle = pal.swingProgress;
+    ctx.fill();
   }
 
   /** Skillshot dodge: blast circles and the lanes of casters winding up. */

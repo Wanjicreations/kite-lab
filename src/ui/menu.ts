@@ -61,7 +61,7 @@ export class Menu {
     const sound = s.muted ? 'muted' : `${Math.round(s.volume * 100)}%`;
     this.summary.textContent =
       `Attack speed ${attackSpeedLabel(s.attackSpeed)} · ` +
-      (s.mode === 'kite' ? `dashers & spitters ${s.extraEnemies ? 'on' : 'off'} · ` : '') +
+      (s.mode === 'survival' ? `dashers & spitters ${s.extraEnemies ? 'on' : 'off'} · ` : '') +
       `range circle ${s.showRange ? 'on' : 'off'} · ` +
       `left-click attack-move ${s.leftClickAttackMove ? 'on' : 'off'} · sound ${sound}`;
   }

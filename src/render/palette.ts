@@ -32,6 +32,10 @@ export interface Palette {
   dasherLaneEdge: string;
   dasherLaneProgress: string;
   spitterAim: string;
+  /** Kiting: the cone a fighter is about to swing through. */
+  swingFill: string;
+  swingEdge: string;
+  swingProgress: string;
   bolt: string;
   boltEdge: string;
   boltTrail: string;
@@ -65,6 +69,7 @@ export const STANDARD: Readonly<Palette> = {
     tank: '#a371f7',
     dasher: '#2fbfa8',
     spitter: '#db61a2',
+    brawler: '#c94f3d',
     melee: '#c98a5a',
     ranged: '#8f7fd6',
     decoy: '#7d8a99',
@@ -91,6 +96,9 @@ export const STANDARD: Readonly<Palette> = {
   dasherLaneEdge: 'rgba(47,191,168,0.7)',
   dasherLaneProgress: 'rgba(47,191,168,0.28)',
   spitterAim: 'rgba(219,97,162,0.85)',
+  swingFill: 'rgba(255,85,60,0.1)',
+  swingEdge: 'rgba(255,85,60,0.75)',
+  swingProgress: 'rgba(255,85,60,0.32)',
   bolt: '#ff7ac6',
   boltEdge: '#3a0d24',
   boltTrail: 'rgba(255,122,198,0.35)',
@@ -123,6 +131,7 @@ export const COLORBLIND: Readonly<Palette> = {
     tank: '#cc79a7',
     dasher: '#009e73',
     spitter: '#f0e442',
+    brawler: '#d55e00',
     melee: '#e69f00',
     ranged: '#cc79a7',
     decoy: '#8a96a3',
@@ -149,6 +158,9 @@ export const COLORBLIND: Readonly<Palette> = {
   dasherLaneEdge: 'rgba(0,158,115,0.8)',
   dasherLaneProgress: 'rgba(0,158,115,0.32)',
   spitterAim: 'rgba(240,228,66,0.85)',
+  swingFill: 'rgba(213,94,0,0.14)',
+  swingEdge: 'rgba(213,94,0,0.9)',
+  swingProgress: 'rgba(213,94,0,0.38)',
   bolt: '#f0e442',
   boltEdge: '#3a3500',
   boltTrail: 'rgba(240,228,66,0.35)',

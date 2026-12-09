@@ -59,7 +59,7 @@ export class ResultsOverlay {
         ? 'Survived! 🏹'
         : 'You got caught'
       : `${mode.name}: time!`;
-    const classic = r.mode === 'kite' && !r.extraEnemies ? ' · classic enemies' : '';
+    const classic = r.mode === 'survival' && !r.extraEnemies ? ' · classic enemies' : '';
     const speed = mode.attacks ? ` · ${attackSpeedLabel(r.attackSpeed)} attacks` : '';
     this.box.innerHTML =
       `<div class="stat big"><b>${r.score}</b><span>${isBest ? 'NEW BEST' : `Best: ${r.previousBest}`} · ${mode.name} · ${r.difficulty} · ${r.map.name}${speed}${classic}</span></div>` +

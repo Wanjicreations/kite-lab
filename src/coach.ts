@@ -33,7 +33,11 @@ interface Candidate {
   text: string;
 }
 
-export function coachingTip(s: StatsSummary, survived: boolean): CoachTip {
+/**
+ * Kiting and survival tip. `skirmish` (kiting mode) talks about swings instead of the
+ * horde's lunges and bolts.
+ */
+export function coachingTip(s: StatsSummary, survived: boolean, skirmish = false): CoachTip {
   const candidates: Candidate[] = [];
 
   // Cancelled autos: share of attacks started that were thrown away.
@@ -82,15 +86,18 @@ export function coachingTip(s: StatsSummary, survived: boolean): CoachTip {
     });
   }
 
-  // Dodging lunges and bolts (only with dashers and spitters).
+  // Dodging swings, lunges and bolts (survival: only with dashers and spitters).
   if (s.dodgeChances >= 4) {
     candidates.push({
       area: 'dodging',
-      severity: clamp01((70 - s.dodged) / 50),
-      text:
-        `Only ${s.dodged}% of lunges and bolts missed you. Both fly in a straight line: when a ` +
-        'dasher stops and shows its lane, or a spitter starts aiming, step sideways rather ' +
-        'than straight back.',
+      severity: clamp01(((skirmish ? 80 : 70) - s.dodged) / 50),
+      text: skirmish
+        ? `Only ${s.dodged}% of swings, lunges and bolts missed you. A red cone means a swing ` +
+          'is coming: step back out of it the moment it appears (hold your auto), ' +
+          'then shoot the fighter while it stands still recovering.'
+        : `Only ${s.dodged}% of lunges and bolts missed you. Both fly in a straight line: when a ` +
+          'dasher stops and shows its lane, or a spitter starts aiming, step sideways rather ' +
+          'than straight back.',
     });
   }
 
@@ -99,12 +106,21 @@ export function coachingTip(s: StatsSummary, survived: boolean): CoachTip {
     candidates.push({
       area: 'survival',
       severity: clamp01(0.3 + 0.7 * (1 - s.timeSurvived / RUN.duration)),
-      text:
-        `You were caught after ${s.timeSurvived.toFixed(0)}s. Kite toward open space, away ` +
-        'from pillars and corners, and keep every enemy in front of you.',
+      text: skirmish
+        ? `You went down after ${s.timeSurvived.toFixed(0)}s. Don't stand and trade: move ` +
+          'as soon as a cone appears, and back toward open space so fighters reach you one ' +
+          'at a time instead of together.'
+        : `You were caught after ${s.timeSurvived.toFixed(0)}s. Kite toward open space, away ` +
+          'from pillars and corners, and keep every enemy in front of you.',
     });
   }
 
+  // Earlier candidates win ties. In kiting, getting hit by swings is the lesson that
+  // matters most, so it goes first.
+  if (skirmish) {
+    const i = candidates.findIndex((c) => c.area === 'dodging');
+    if (i > 0) candidates.unshift(...candidates.splice(i, 1));
+  }
   let best: Candidate | null = null;
   for (const c of candidates) if (!best || c.severity > best.severity) best = c;
   if (best && best.severity >= MIN_SEVERITY) return { area: best.area, text: best.text };
