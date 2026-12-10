@@ -35,6 +35,51 @@ export interface MapColors {
   readonly pillarEdge: string;
 }
 
+/** A circle or polygon of open (walkable-looking) ground on the big map. */
+export type Shape =
+  | { readonly kind: 'circle'; readonly x: number; readonly y: number; readonly r: number }
+  | { readonly kind: 'poly'; readonly pts: readonly Point[] };
+
+export type Team = 'blue' | 'red';
+
+/** Decorative structure drawn standing on the big map (no collision). */
+export interface Structure {
+  readonly kind: 'tower' | 'core';
+  readonly x: number;
+  readonly y: number;
+  readonly team: Team;
+}
+
+/** Scenery for a big map: everything outside `open` is raised wall. Drawing only. */
+export interface Terrain {
+  readonly open: readonly Shape[];
+  /** Dirt lanes, drawn on the ground (subset of the open ground). */
+  readonly lanes: readonly Shape[];
+  readonly river: readonly Shape[];
+  readonly brush: readonly Shape[];
+  /** Base platforms. */
+  readonly bases: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly r: number;
+    readonly team: Team;
+  }[];
+  readonly structures: readonly Structure[];
+  /** Wall height (world units), seen with the angled camera. */
+  readonly wallHeight: number;
+  readonly colors: {
+    readonly wallTop: string;
+    readonly cliff: string;
+    readonly ground: string;
+    readonly lane: string;
+    readonly river: string;
+    readonly riverEdge: string;
+    readonly brush: string;
+    readonly blue: string;
+    readonly red: string;
+  };
+}
+
 export interface MapDef {
   readonly id: string;
   readonly name: string;
@@ -46,4 +91,8 @@ export interface MapDef {
   readonly playerStart: Point;
   readonly spawnEdges: readonly SpawnEdge[];
   readonly colors: MapColors;
+  /** Big map: drawn around the playable bounds, with the camera following the player. */
+  readonly terrain?: Terrain;
+  /** Big map: what the playable area is, e.g. "Bottom lane". */
+  readonly area?: string;
 }

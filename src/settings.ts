@@ -9,6 +9,7 @@ import {
   type KeyBindings,
 } from './config';
 import { AIM_DPI } from './aim/config';
+import type { CameraTilt } from './core/viewport';
 import { DEFAULT_MAP_ID, isMapId } from './maps';
 import { DEFAULT_MODE, isModeKey, type ModeKey } from './modes';
 
@@ -38,6 +39,8 @@ export interface Settings {
   mouseSpeed: number | null;
   /** Mouse DPI, only used to show the sensitivity as cm per 360° in Aim mode. */
   aimDpi: number;
+  /** Top-down modes: an angled MOBA-style camera, or looking straight down. */
+  camera: CameraTilt;
 }
 
 /** Mouse sensitivity slider, 0..100 in steps of 5. 50 is the default speed. */
@@ -72,6 +75,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   lockCursor: true,
   mouseSpeed: null,
   aimDpi: AIM_DPI.default,
+  camera: 'angled',
 };
 
 export type KeyAction = keyof KeyBindings;
@@ -166,5 +170,6 @@ export function sanitizeSettings(raw: unknown): Settings {
         : null,
     aimDpi:
       typeof r.aimDpi === 'number' && Number.isFinite(r.aimDpi) ? clampAimDpi(r.aimDpi) : d.aimDpi,
+    camera: r.camera === 'top' || r.camera === 'angled' ? r.camera : d.camera,
   };
 }

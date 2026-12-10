@@ -37,6 +37,8 @@ export class Input {
   /** Whether the cursor is over the canvas (for hover effects). */
   cursorInside = false;
 
+  private clientX = 0;
+  private clientY = 0;
   private queue: Command[] = [];
   private spare: Command[] = [];
   private cursorDirty = false;
@@ -50,6 +52,8 @@ export class Input {
     private readonly cb: InputCallbacks,
   ) {
     this.cursor = { x: view.worldW / 2, y: view.worldH / 2 };
+    this.clientX = window.innerWidth / 2;
+    this.clientY = window.innerHeight / 2;
     this.attach();
   }
 
@@ -71,6 +75,17 @@ export class Input {
     this.queue.length = 0;
     this.spare = out;
     return out;
+  }
+
+  /**
+   * Re-reads the ground point under the cursor. Call after the camera moves: the mouse
+   * may be still while the world slides under it.
+   */
+  refreshCursor(): void {
+    const x = this.cursor.x;
+    const y = this.cursor.y;
+    this.view.toWorld(this.clientX, this.clientY, this.cursor);
+    if (this.cursor.x !== x || this.cursor.y !== y) this.cursorDirty = true;
   }
 
   /** Drop pending clicks and held state, e.g. when a run starts or ends. */
@@ -142,6 +157,8 @@ export class Input {
   }
 
   private trackCursor(clientX: number, clientY: number): void {
+    this.clientX = clientX;
+    this.clientY = clientY;
     this.view.toWorld(clientX, clientY, this.cursor);
     this.cursorInside = true;
     this.cursorDirty = true;
@@ -152,7 +169,7 @@ export class Input {
     if (!state || !this.cb.isActive()) return;
     const { x, y } = this.cursor;
     if (button === BUTTON_RIGHT) {
-      this.queue.push(resolveRightClick(state, x, y, time));
+      this.queue.push(resolveRightClick(state, x, y, time, this.view.bodyLift));
       this.rightDown = true;
       this.armed = false;
     } else if (button === BUTTON_LEFT && (this.armed || this.options.leftClickAttackMove)) {

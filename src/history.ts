@@ -2,7 +2,7 @@
 // and saving live in ui/storage.ts. Runs are filed under historyKey(mode, difficulty).
 
 import { ATTACK_SPEED, DIFFICULTIES, type DifficultyKey } from './config';
-import { DEFAULT_MAP_ID, isMapId } from './maps';
+import { LEGACY_MAP_ID, isMapId } from './maps';
 import { MODE_LIST, historyKey, isModeKey, type ModeKey } from './modes';
 import type { StatsSummary } from './sim';
 
@@ -120,7 +120,7 @@ function sanitizeRun(raw: unknown, survival: boolean): RunRecord | null {
   // Plain difficulty keys hold survival runs, including ones saved as 'kite' before the
   // horde was renamed Survival.
   const mode = survival ? 'survival' : isModeKey(r.mode) ? r.mode : 'kite';
-  const map = isMapId(r.map) ? r.map : DEFAULT_MAP_ID;
+  const map = isMapId(r.map) ? r.map : LEGACY_MAP_ID;
   const focus =
     typeof r.focus === 'number' && Number.isFinite(r.focus)
       ? r.focus

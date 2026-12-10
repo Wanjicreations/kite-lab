@@ -8,7 +8,8 @@ top-down action games, inspired by MOBA games:
   without cancelling the attack by moving too early.
 
 Pick one of five 60-second training modes (kiting, last-hitting, skillshot dodging,
-target focus and survival) on one of three maps, and get a breakdown of how cleanly you
+target focus and survival) on a full three-lane map seen through an angled MOBA-style
+camera (or one of three small classic maps), and get a breakdown of how cleanly you
 played at the end.
 
 This is a fan-made practice tool. All shapes and colours are original, and it uses no
@@ -221,8 +222,22 @@ original kiting mode).
   Results: accuracy, targets hit, targets per second, average time between hits, misses
   and best streak. Map choice doesn't apply.
 
-Maps: **Pillar Arena** (the original four pillars), **Open Field** (no cover) and
-**Grove** (eight small pillars).
+Maps:
+
+- **Three-Lane Valley** (default): an original map in the classic MOBA layout, about four
+  screens across. Two bases in opposite corners, three lanes between them, a river
+  corner to corner and jungle in between, with towers along the lanes. Each drill plays
+  in its own spot, the same size as the classic arena: last-hitting in the bottom lane,
+  kiting in a west jungle clearing, skillshot dodge in the upper river, target focus at
+  the middle crossing and survival in the lower river. The camera follows you; outside
+  the drill area is darkened (you can't leave it), and the minimap in the bottom right
+  shows the whole map, the drill area, what the camera sees and the units.
+- Classic one-screen maps: **Pillar Arena** (the original four pillars), **Open Field**
+  (no cover) and **Grove** (eight small pillars).
+
+**Angled camera** (Settings → Visuals, on by default) looks at the ground at an angle, as
+in MOBA games: units, pillars, towers and walls stand up and cast shadows. Click a
+unit's body to target it, as you see it. Turn it off to look straight down.
 
 ## What the stats mean
 
@@ -329,6 +344,12 @@ needs no sim changes.
 
 The arena's floor texture, shadows and vignette are generated from the map data by
 `src/render/arena-layer.ts`, so they adapt automatically.
+
+The big map works differently: `src/maps/valley.ts` describes its scenery (`terrain`:
+open ground, lanes, river, brush, bases, towers) as circles and polygons, and
+`valleyFor(mode)` returns a `MapDef` whose `bounds` is that mode's drill area. The sim
+only sees the drill area; `src/render/terrain.ts` draws the rest, and the camera follows
+the player because the map has `terrain`.
 
 ## Continuous integration
 

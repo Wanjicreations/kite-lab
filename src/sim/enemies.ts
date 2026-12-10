@@ -34,12 +34,25 @@ export function inAttackRange(p: Player, e: Enemy): boolean {
  * Closest live enemy whose hitbox (radius + tol) contains the point, or null. The
  * marked unit in target focus is drawn on top of the stack, so it wins any overlap.
  */
-export function enemyAt(state: SimState, x: number, y: number, tol: number): Enemy | null {
+/**
+ * The enemy under (x, y) within its radius + `tol`, or null. With an angled camera a
+ * body is drawn standing up off its foot point, so `lift` (body-centre height on the
+ * ground per unit of radius) stretches each target from its foot up to its centre.
+ */
+export function enemyAt(
+  state: SimState,
+  x: number,
+  y: number,
+  tol: number,
+  lift = 0,
+): Enemy | null {
   let best: Enemy | null = null;
   let bestD = Infinity;
   for (const e of state.enemies) {
     if (e.dead) continue;
-    const d = Math.hypot(x - e.x, y - e.y);
+    const top = e.y - e.radius * lift;
+    const dy = y > e.y ? y - e.y : y < top ? top - y : 0;
+    const d = Math.hypot(x - e.x, dy);
     if (d <= e.radius + tol) {
       if (e.kind === 'priority') return e;
       if (d < bestD) {

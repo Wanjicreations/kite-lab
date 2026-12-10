@@ -30,6 +30,7 @@ export class SettingsPanel {
   private readonly lcam = byId('setLcam', HTMLInputElement);
   private readonly range = byId('setRange', HTMLInputElement);
   private readonly colorblind = byId('setColorblind', HTMLInputElement);
+  private readonly camera = byId('setCamera', HTMLInputElement);
   private readonly vol = byId('setVol', HTMLInputElement);
   private readonly volOut = byId('setVolOut', HTMLOutputElement);
   private readonly mute = byId('setMute', HTMLInputElement);
@@ -66,6 +67,9 @@ export class SettingsPanel {
     this.range.addEventListener('change', () => update({ showRange: this.range.checked }));
     this.colorblind.addEventListener('change', () =>
       update({ colorblind: this.colorblind.checked }),
+    );
+    this.camera.addEventListener('change', () =>
+      update({ camera: this.camera.checked ? 'angled' : 'top' }),
     );
     this.vol.addEventListener('input', () => update({ volume: Number(this.vol.value) / 100 }));
     this.mute.addEventListener('change', () => update({ muted: this.mute.checked }));
@@ -174,6 +178,7 @@ export class SettingsPanel {
     this.lcam.checked = s.leftClickAttackMove;
     this.range.checked = s.showRange;
     this.colorblind.checked = s.colorblind;
+    this.camera.checked = s.camera === 'angled';
     const pct = Math.round(s.volume * 100);
     this.vol.value = String(pct);
     this.volOut.value = `${pct}%`;

@@ -71,10 +71,11 @@ export function resolveRightClick(
   x: number,
   y: number,
   time: number,
+  lift = 0,
 ): MoveCommand | AttackTargetCommand {
-  const hit = enemyAt(state, x, y, CLICK.targetTolerance);
+  const hit = enemyAt(state, x, y, CLICK.targetTolerance, lift);
   if (hit) return { type: 'attackTarget', targetId: hit.id, x, y, time };
-  const near = enemyAt(state, x, y, CLICK.nearMissTolerance) !== null;
+  const near = enemyAt(state, x, y, CLICK.nearMissTolerance, lift) !== null;
   return { type: 'move', x, y, hold: true, nearMiss: near, time };
 }
 

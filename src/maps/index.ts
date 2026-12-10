@@ -1,17 +1,33 @@
+import type { SimModeKey } from '../modes';
 import { ARENA } from './arena';
 import { GROVE } from './grove';
 import { OPEN_FIELD } from './open';
 import type { MapDef } from './types';
+import { VALLEY_ID, VALLEY_NAME, valleyFor } from './valley';
 
-/** Every map, in the order the menu lists them. */
+/** The small one-screen maps. */
 export const MAPS: readonly MapDef[] = [ARENA, OPEN_FIELD, GROVE];
 
-export const DEFAULT_MAP_ID = ARENA.id;
+/** What the menu offers, in order: the big map first, then the small classic maps. */
+export const MAP_CHOICES: readonly { id: string; name: string }[] = [
+  { id: VALLEY_ID, name: VALLEY_NAME },
+  ...MAPS.map((m) => ({ id: m.id, name: `${m.name} (classic)` })),
+];
 
-/** The map with this id, or the default map if there is none. */
+export const DEFAULT_MAP_ID = VALLEY_ID;
+
+/** Map of runs saved before maps were recorded. */
+export const LEGACY_MAP_ID = ARENA.id;
+
+/** The small map with this id, or the arena if there is none. */
 export function mapById(id: string): MapDef {
   return MAPS.find((m) => m.id === id) ?? ARENA;
 }
 
+/** The map to play a mode on: on the big map, each mode has its own area. */
+export function mapFor(id: string, mode: SimModeKey): MapDef {
+  return id === VALLEY_ID ? valleyFor(mode) : mapById(id);
+}
+
 export const isMapId = (id: unknown): id is string =>
-  typeof id === 'string' && MAPS.some((m) => m.id === id);
+  typeof id === 'string' && (id === VALLEY_ID || MAPS.some((m) => m.id === id));

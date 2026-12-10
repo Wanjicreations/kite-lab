@@ -1,6 +1,6 @@
 import { cmPer360 } from '../aim/config';
 import type { DifficultyKey } from '../config';
-import { MAPS } from '../maps';
+import { MAP_CHOICES } from '../maps';
 import { MODES, MODE_LIST, type ModeKey } from '../modes';
 import {
   attackSpeedLabel,
@@ -46,7 +46,7 @@ export class Menu {
     );
     fillSelect(
       this.map,
-      MAPS.map((m) => ({ value: m.id, label: m.name })),
+      MAP_CHOICES.map((m) => ({ value: m.id, label: m.name })),
     );
     byId('startBtn', HTMLButtonElement).addEventListener('click', onStart);
     byId('settingsBtn', HTMLButtonElement).addEventListener('click', onSettings);
