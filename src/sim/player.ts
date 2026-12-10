@@ -1,8 +1,8 @@
 import { DT, PLAYER } from '../config';
-import { clampXToBounds, clampYToBounds, resolveCircle } from './collision';
+import { clampXToBounds, clampYToBounds, placeInOpen, resolveCircle } from './collision';
 import { emit } from './emit';
 import { inAttackRange } from './enemies';
-import { moveToward } from './math';
+import { headingTo, travel } from './path';
 import { fireProjectile } from './projectiles';
 import type { Enemy, SimState } from './state';
 
@@ -17,12 +17,24 @@ export function cancelWindup(state: SimState): void {
   }
 }
 
+/** Scratch point for snapping a destination out of walls. */
+const dest = { x: 0, y: 0 };
+
+/** Sets the walk destination: inside the bounds, and out of walls (like clicking a wall). */
+function setDest(state: SimState, x: number, y: number): void {
+  const p = state.player;
+  dest.x = clampXToBounds(x, state.map);
+  dest.y = clampYToBounds(y, state.map);
+  placeInOpen(dest, PLAYER.radius, state.map);
+  p.destX = dest.x;
+  p.destY = dest.y;
+}
+
 export function issueMove(state: SimState, x: number, y: number, attackMove: boolean): void {
   const p = state.player;
   cancelWindup(state);
   p.hasDest = true;
-  p.destX = clampXToBounds(x, state.map);
-  p.destY = clampYToBounds(y, state.map);
+  setDest(state, x, y);
   p.target = null;
   p.attackMove = attackMove;
 }
@@ -62,8 +74,7 @@ export function updatePlayer(state: SimState): void {
   if (p.target && p.target.dead) p.target = null;
   if (state.holdMove && !p.target) {
     p.hasDest = true;
-    p.destX = clampXToBounds(state.cursorX, state.map);
-    p.destY = clampYToBounds(state.cursorY, state.map);
+    setDest(state, state.cursorX, state.cursorY);
   }
 
   if (p.attackMove && !p.target) {
@@ -94,15 +105,15 @@ export function updatePlayer(state: SimState): void {
         p.facing = Math.atan2(t.y - p.y, t.x - p.x);
       }
     } else {
-      p.facing = Math.atan2(t.y - p.y, t.x - p.x);
-      moveToward(p, t.x, t.y, PLAYER.speed, DT);
+      p.facing = headingTo(state, p, PLAYER.radius, t.x, t.y);
+      travel(state, p, PLAYER.radius, t.x, t.y, PLAYER.speed);
       moving = true;
     }
   } else if (p.hasDest) {
     const d = Math.hypot(p.destX - p.x, p.destY - p.y);
     if (d > PLAYER.arriveDistance) {
-      p.facing = Math.atan2(p.destY - p.y, p.destX - p.x);
-      moveToward(p, p.destX, p.destY, PLAYER.speed, DT);
+      p.facing = headingTo(state, p, PLAYER.radius, p.destX, p.destY);
+      travel(state, p, PLAYER.radius, p.destX, p.destY, PLAYER.speed);
       moving = true;
     } else if (!state.holdMove) {
       p.hasDest = false;

@@ -4,10 +4,11 @@
 
 import { DT, ENEMY_TYPES, TARGET } from '../config';
 import { nextFloat, nextInt } from '../core/rng';
-import { resolveCircle } from './collision';
+import { placeInOpen, resolveCircle } from './collision';
 import { emit } from './emit';
 import { addEnemy } from './enemies';
 import { moveToward } from './math';
+import { travel } from './path';
 import type { Enemy, SimState } from './state';
 
 /** Golden angle: spreads slots evenly around each ring whatever the group size. */
@@ -50,6 +51,7 @@ function pickDestination(state: SimState): void {
     dest.x = b.x + m + nextFloat(state.rng) * (b.w - 2 * m);
     dest.y = b.y + m + nextFloat(state.rng) * (b.h - 2 * m);
     resolveCircle(dest, TARGET.outerRing + 30, state.map);
+    placeInOpen(dest, TARGET.outerRing + 30, state.map);
     const c = pathClearance(state);
     if (c > best) {
       best = c;
@@ -120,7 +122,7 @@ export function updateFocus(state: SimState): void {
     resolveCircle(g, TARGET.outerRing, state.map);
     g.destX = g.x;
     g.destY = g.y;
-  } else if (moveToward(g, g.destX, g.destY, speed, DT) === 0) {
+  } else if (travel(state, g, TARGET.outerRing, g.destX, g.destY, speed) === 0) {
     pickDestination(state);
   }
 

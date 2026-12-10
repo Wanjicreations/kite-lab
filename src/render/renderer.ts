@@ -10,12 +10,23 @@ import { ArenaLayer } from './arena-layer';
 import type { FxSystem } from './fx';
 import { drawHud, type HudInfo } from './hud';
 import { STANDARD, type Palette } from './palette';
-import { drawCylinder, drawMinimap, drawShadow, drawStructure, drawTerrain } from './terrain';
+import {
+  drawCylinder,
+  drawMinimap,
+  drawRock,
+  drawShadow,
+  drawStructure,
+  drawTerrain,
+} from './terrain';
 
 export interface RenderOptions extends HudInfo {
   showRange: boolean;
   /** Enemy under the cursor (hover highlight), if any. */
   hover: Enemy | null;
+  /** Big map: drill spots marked on the minimap. */
+  minimapSpots: readonly { x: number; y: number }[] | null;
+  /** Big map: a line above the minimap. */
+  minimapHint: string | null;
 }
 
 const DASH_WINDUP_TICKS = secondsToTicks(DASHER.windup);
@@ -43,7 +54,7 @@ const CASTER_H = 14;
 /** Something standing on the ground, drawn back to front with the angled camera. */
 interface Standing {
   y: number;
-  /** 0 pillar, 1 structure, 2 enemy, 3 player, 4 caster. */
+  /** 0 pillar, 1 structure, 2 enemy, 3 player, 4 caster, 5 rock. */
   kind: number;
   i: number;
 }
@@ -121,7 +132,7 @@ export class Renderer {
     else this.arena.draw(ctx, view, this.canvas.width, this.canvas.height);
     if (!s || !p) {
       this.drawStanding(null, 0, null);
-      drawMinimap(ctx, view, map, null);
+      drawMinimap(ctx, view, map, null, null, null);
       return;
     }
     view.ground(ctx);
@@ -172,11 +183,14 @@ export class Renderer {
     this.drawBolts(s, alpha);
     fx.drawOver(ctx, this.placeFx);
     drawHud(ctx, s, map, opts, pal);
-    drawMinimap(ctx, view, map, {
-      playerX: px,
-      playerY: py,
-      enemies: s.enemies,
-    });
+    drawMinimap(
+      ctx,
+      view,
+      map,
+      { playerX: px, playerY: py, enemies: s.enemies },
+      opts.minimapSpots,
+      opts.minimapHint,
+    );
   }
 
   /**
@@ -201,11 +215,9 @@ export class Renderer {
       it.i = i;
       list.push(it);
     };
-    // Classic maps draw flat pillars into their cached floor; standing ones only when angled.
-    const pillars = map.terrain !== undefined || view.angled;
-    if (pillars) for (let i = 0; i < map.pillars.length; i++) add(map.pillars[i].y, 0, i);
     const t = map.terrain;
     if (t) {
+      // Big map: its rocks and buildings in view (the drill's obstacles are among them).
       const margin = 400;
       const x0 = -view.ox / view.scale - margin;
       const x1 = (this.canvas.width - view.ox) / view.scale + margin;
@@ -215,6 +227,13 @@ export class Renderer {
         const st = t.structures[i];
         if (st.x > x0 && st.x < x1 && st.y > y0 && st.y < y1) add(st.y, 1, i);
       }
+      for (let i = 0; i < t.rocks.length; i++) {
+        const r = t.rocks[i];
+        if (r.x > x0 && r.x < x1 && r.y > y0 && r.y < y1) add(r.y, 5, i);
+      }
+    } else if (view.angled) {
+      // Classic maps draw flat pillars into their cached floor; standing ones when angled.
+      for (let i = 0; i < map.pillars.length; i++) add(map.pillars[i].y, 0, i);
     }
     let mark: Enemy | null = null;
     if (s) {
@@ -234,7 +253,6 @@ export class Renderer {
       const it = list[j];
       if (it.kind === 0) {
         const pl = map.pillars[it.i];
-        if (view.angled && t) drawShadow(this.ctx, view, pl.x, pl.y, pl.r);
         drawCylinder(
           this.ctx,
           view,
@@ -254,6 +272,9 @@ export class Renderer {
         this.drawPlayer(s, alpha, MODES[s.mode].attacks);
       } else if (it.kind === 4 && s) {
         this.drawCaster(s.casters[it.i]);
+      } else if (it.kind === 5 && t) {
+        const r = t.rocks[it.i];
+        drawRock(this.ctx, view, r.x, r.y, r.r, t);
       }
     }
     if (mark) this.drawEnemy(mark, alpha, mark === target, mark === hover);
