@@ -202,6 +202,18 @@ original kiting mode).
   and the mark moves to another unit; each attack order that switches to an unmarked unit
   costs 50. Results: **right target %**, marks killed, wrong targets and the average time
   from a mark appearing to its death.
+- **Aim (first-person)**: a mouse-aim drill in a shooter's first-person view. Three
+  spheres sit on a 5×4 grid on the far wall; turn with the mouse and left-click to shoot.
+  A hit is +100 and a new sphere appears in another free slot; a miss is -50 (the score
+  never drops below zero). Difficulty sets the sphere size (about 3.1°, 2.6° and 1.9° from
+  centre to edge). The mouse is captured with pointer lock while you play, using raw
+  input where the browser supports it so Windows' pointer speed and acceleration don't
+  change your aim. Esc pauses and frees the mouse; click Resume to pick it back up.
+  **Sensitivity** (Settings → Aim mode) uses 0.022° of turn per mouse count at 1, the
+  scale many shooters use, so you can type in the number from your game; enter your
+  mouse DPI to see it as cm per 360°. The view is a fixed 103° horizontal field of view.
+  Results: accuracy, targets hit, targets per second, average time between hits, misses
+  and best streak. Map choice doesn't apply.
 
 Maps: **Pillar Arena** (the original four pillars), **Open Field** (no cover) and
 **Grove** (eight small pillars).
@@ -251,6 +263,8 @@ src/
   config.ts        every gameplay number (from the prototype) and difficulty settings
   modes.ts         the training modes: names, menu text, how runs are filed
   report.ts        per-mode results tiles, headline stat and coaching tip
+  aim/             first-person aim mode: pure rules (sim.ts), results, pointer lock, and a
+                   Canvas 2D perspective renderer (room, spheres, blaster, crosshair)
   core/            fixed-timestep loop, input -> commands, seeded RNG, viewport
   sim/             pure game logic: state, commands, player, enemies, projectiles, bolts,
                    stats, and one file per extra mode (skirmish, lasthit, dodge, focus)

@@ -13,6 +13,7 @@ export type CoachArea =
   | 'survival'
   | 'lasthit'
   | 'targeting'
+  | 'aiming'
   | 'none';
 
 export interface CoachTip {

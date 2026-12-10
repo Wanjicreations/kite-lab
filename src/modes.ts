@@ -3,7 +3,10 @@
 
 import type { DifficultyKey } from './config';
 
-export type ModeKey = 'kite' | 'survival' | 'lasthit' | 'dodge' | 'target';
+export type ModeKey = 'kite' | 'survival' | 'lasthit' | 'dodge' | 'target' | 'aim';
+
+/** Modes played in the top-down arena (everything but first-person aim). */
+export type SimModeKey = Exclude<ModeKey, 'aim'>;
 
 export interface ModeDef {
   readonly key: ModeKey;
@@ -72,10 +75,28 @@ export const MODES: Readonly<Record<ModeKey, ModeDef>> = {
     attacks: true,
     focusLabel: 'Right target',
   },
+  aim: {
+    key: 'aim',
+    name: 'Aim (first-person)',
+    blurb:
+      'A first-person aim drill. Three spheres sit on the far wall: turn with the mouse and ' +
+      'left-click to shoot them. Each hit is +100 and brings a new one; each miss is -50. ' +
+      'Set your sensitivity in Settings. Esc pauses.',
+    hasHp: false,
+    attacks: false,
+    focusLabel: 'Accuracy',
+  },
 };
 
 /** Modes in menu order. */
-export const MODE_LIST: readonly ModeKey[] = ['kite', 'lasthit', 'dodge', 'target', 'survival'];
+export const MODE_LIST: readonly ModeKey[] = [
+  'kite',
+  'lasthit',
+  'dodge',
+  'target',
+  'survival',
+  'aim',
+];
 
 export const DEFAULT_MODE: ModeKey = 'kite';
 

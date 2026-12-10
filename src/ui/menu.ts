@@ -1,3 +1,4 @@
+import { cmPer360 } from '../aim/config';
 import type { DifficultyKey } from '../config';
 import { MAPS } from '../maps';
 import { MODES, MODE_LIST, type ModeKey } from '../modes';
@@ -29,6 +30,8 @@ export class Menu {
   private readonly blurb = byId('modeBlurb');
   private readonly tip = byId('menuTip');
   private readonly summary = byId('optSummary');
+  private readonly keys = byId('menuKeys');
+  private readonly mapRow = byId('optMapRow');
 
   constructor(onStart: () => void, onSettings: () => void, onChoice: (c: MenuChoice) => void) {
     fillSelect(
@@ -53,12 +56,22 @@ export class Menu {
     this.mode.value = s.mode;
     this.map.value = s.map;
     this.blurb.textContent = MODES[s.mode].blurb;
+    const aim = s.mode === 'aim';
     setVisible(this.tip, MODES[s.mode].attacks);
+    setVisible(this.keys, !aim);
+    setVisible(this.mapRow, !aim);
     this.diff.value = s.difficulty;
     for (const el of this.root.querySelectorAll<HTMLElement>('[data-key]')) {
       el.textContent = keyLabel(s.keys[el.dataset.key as KeyAction]);
     }
     const sound = s.muted ? 'muted' : `${Math.round(s.volume * 100)}%`;
+    if (aim) {
+      const cm = cmPer360(s.aimSensitivity, s.aimDpi).toFixed(1);
+      this.summary.textContent =
+        `Aim sensitivity ${s.aimSensitivity} (${cm} cm per 360° at ${s.aimDpi} DPI) · ` +
+        `sound ${sound}`;
+      return;
+    }
     this.summary.textContent =
       `Attack speed ${attackSpeedLabel(s.attackSpeed)} · ` +
       (s.mode === 'survival' ? `dashers & spitters ${s.extraEnemies ? 'on' : 'off'} · ` : '') +

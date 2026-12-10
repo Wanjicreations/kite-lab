@@ -88,6 +88,13 @@ describe('modes and maps in history', () => {
     expect(historyKey('kite', 'hard')).toBe('kite:hard');
   });
 
+  it('keeps aim runs under their own keys', () => {
+    const h = sanitizeHistory({ 'aim:hard': [{ ...run(3000, 91), mode: 'aim' }] });
+    expect(historyKey('aim', 'hard')).toBe('aim:hard');
+    expect(h['aim:hard']?.[0].mode).toBe('aim');
+    expect(h['aim:hard']?.[0].focus).toBe(91);
+  });
+
   it('falls back to the arena for an unknown map id', () => {
     const h = sanitizeHistory({ normal: [{ ...run(5), map: 'gone' }] });
     expect(h.normal?.[0].map).toBe('arena');

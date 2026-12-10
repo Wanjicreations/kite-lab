@@ -8,6 +8,7 @@ import {
   type DifficultyKey,
   type KeyBindings,
 } from './config';
+import { AIM_DPI, AIM_SENS } from './aim/config';
 import { DEFAULT_MAP_ID, isMapId } from './maps';
 import { DEFAULT_MODE, isModeKey, type ModeKey } from './modes';
 
@@ -34,6 +35,10 @@ export interface Settings {
   /** Windows app: mouse sensitivity while the game is focused (MOUSE_SPEED.min..max in
    *  steps), or null to keep your Windows pointer speed. */
   mouseSpeed: number | null;
+  /** Aim mode: degrees per mouse count, as a multiple of 0.022 (AIM_SENS.min..max). */
+  aimSensitivity: number;
+  /** Aim mode: mouse DPI, only used to show the sensitivity as cm per 360°. */
+  aimDpi: number;
 }
 
 /** Mouse sensitivity slider. 50 is Windows' default pointer speed; each step of 5 is one
@@ -44,6 +49,17 @@ export const MOUSE_SPEED = { min: 0, max: 100, step: 5, default: 50 } as const;
 export function clampMouseSpeed(v: number): number {
   const { min, max, step } = MOUSE_SPEED;
   return Math.round(Math.min(max, Math.max(min, v)) / step) * step;
+}
+
+/** Clamps an aim sensitivity to the allowed range, to 3 decimal places. */
+export function clampAimSensitivity(v: number): number {
+  const c = Math.min(AIM_SENS.max, Math.max(AIM_SENS.min, v));
+  return Math.round(c * 1000) / 1000;
+}
+
+/** Clamps a mouse DPI to the allowed range, as a whole number. */
+export function clampAimDpi(v: number): number {
+  return Math.round(Math.min(AIM_DPI.max, Math.max(AIM_DPI.min, v)));
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
@@ -60,6 +76,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   muted: false,
   lockCursor: true,
   mouseSpeed: null,
+  aimSensitivity: AIM_SENS.default,
+  aimDpi: AIM_DPI.default,
 };
 
 export type KeyAction = keyof KeyBindings;
@@ -152,5 +170,11 @@ export function sanitizeSettings(raw: unknown): Settings {
       typeof r.mouseSpeed === 'number' && Number.isFinite(r.mouseSpeed)
         ? clampMouseSpeed(r.mouseSpeed)
         : null,
+    aimSensitivity:
+      typeof r.aimSensitivity === 'number' && Number.isFinite(r.aimSensitivity)
+        ? clampAimSensitivity(r.aimSensitivity)
+        : d.aimSensitivity,
+    aimDpi:
+      typeof r.aimDpi === 'number' && Number.isFinite(r.aimDpi) ? clampAimDpi(r.aimDpi) : d.aimDpi,
   };
 }

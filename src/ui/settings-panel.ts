@@ -1,12 +1,15 @@
 // Settings overlay: difficulty, attack speed, enemy mix, attack-move on left-click, range circle, key
 // rebinding and sound. Every change applies and saves immediately.
 
+import { cmPer360 } from '../aim/config';
 import type { DifficultyKey } from '../config';
 import {
   DEFAULT_SETTINGS,
   MOUSE_SPEED,
   attackSpeedLabel,
   bindableKey,
+  clampAimDpi,
+  clampAimSensitivity,
   clampAttackSpeed,
   clampMouseSpeed,
   keyLabel,
@@ -35,6 +38,9 @@ export class SettingsPanel {
   private readonly mouseOn = byId('setMouseOn', HTMLInputElement);
   private readonly mouse = byId('setMouse', HTMLInputElement);
   private readonly mouseOut = byId('setMouseOut', HTMLOutputElement);
+  private readonly aimSens = byId('setAimSens', HTMLInputElement);
+  private readonly aimDpi = byId('setAimDpi', HTMLInputElement);
+  private readonly aimHint = byId('setAimHint');
   private readonly hint = byId('bindHint');
   private readonly bindButtons: HTMLButtonElement[];
   /** Action waiting for a key press, if any. */
@@ -76,6 +82,24 @@ export class SettingsPanel {
     this.mouse.addEventListener('input', () =>
       update({ mouseSpeed: clampMouseSpeed(Number(this.mouse.value)) }),
     );
+
+    // Number fields: save while typing only when the value is usable; tidy it on blur.
+    this.aimSens.addEventListener('input', () => {
+      const v = Number(this.aimSens.value);
+      if (this.aimSens.value !== '' && Number.isFinite(v) && v > 0) {
+        this.set({ ...this.get(), aimSensitivity: clampAimSensitivity(v) });
+        this.refreshAimHint();
+      }
+    });
+    this.aimSens.addEventListener('change', () => this.refresh());
+    this.aimDpi.addEventListener('input', () => {
+      const v = Number(this.aimDpi.value);
+      if (this.aimDpi.value !== '' && Number.isFinite(v) && v >= 100) {
+        this.set({ ...this.get(), aimDpi: clampAimDpi(v) });
+        this.refreshAimHint();
+      }
+    });
+    this.aimDpi.addEventListener('change', () => this.refresh());
 
     for (const b of this.bindButtons) {
       b.addEventListener('click', () => this.listen(b.dataset.bind as KeyAction));
@@ -143,6 +167,15 @@ export class SettingsPanel {
     }
   }
 
+  private refreshAimHint(): void {
+    const s = this.get();
+    const cm = cmPer360(s.aimSensitivity, s.aimDpi).toFixed(1);
+    this.aimHint.textContent =
+      `${cm} cm of mouse travel per full turn. Sensitivity uses 0.022° of turn per mouse ` +
+      'count at 1, the scale many shooters use, so you can type in the number from your game. ' +
+      'DPI is only used for the cm figure.';
+  }
+
   private refresh(warning?: string): void {
     const s = this.get();
     this.diff.value = s.difficulty;
@@ -161,6 +194,9 @@ export class SettingsPanel {
     const speed = s.mouseSpeed ?? MOUSE_SPEED.default;
     this.mouse.value = String(speed);
     this.mouseOut.value = s.mouseSpeed === null ? 'Windows' : String(speed);
+    if (document.activeElement !== this.aimSens) this.aimSens.value = String(s.aimSensitivity);
+    if (document.activeElement !== this.aimDpi) this.aimDpi.value = String(s.aimDpi);
+    this.refreshAimHint();
     for (const b of this.bindButtons) {
       const action = b.dataset.bind as KeyAction;
       const on = this.listening === action;

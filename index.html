@@ -19,7 +19,7 @@
           An ADC kiting trainer. Enemies chase you. Auto-attack them, then move between autos so
           they never reach you. Survive 60 seconds and score as high as you can.
         </p>
-        <div class="keys">
+        <div class="keys" id="menuKeys">
           <kbd>Right-click</kbd>
           <div>Move (hold to keep moving) / click an enemy to attack it</div>
           <span><kbd data-key="attackMove">A</kbd> + <kbd>Left-click</kbd></span>
@@ -40,7 +40,7 @@
             >Mode
             <select id="optMode"></select
           ></label>
-          <label
+          <label id="optMapRow"
             >Map
             <select id="optMap"></select
           ></label>
@@ -70,7 +70,7 @@
     <div id="pause" class="overlay hidden">
       <div class="panel center">
         <h1>Paused</h1>
-        <p class="sub">Press Esc or click Resume.</p>
+        <p class="sub" id="pauseHint">Press Esc or click Resume.</p>
         <div class="row center">
           <button id="resumeBtn">Resume</button>
           <button class="secondary" id="pauseSettingsBtn">Settings</button>
@@ -83,7 +83,7 @@
       <div class="panel">
         <h1 id="overTitle">Run complete</h1>
         <div class="tip coach" id="coachTip"></div>
-        <div class="results-grid">
+        <div class="results-grid" id="resultsGrid">
           <div>
             <div class="stats" id="statsBox"></div>
             <div id="trendBox"></div>
@@ -133,6 +133,21 @@
             ><input type="checkbox" id="setRange" /> Show the attack-range circle when a run
             starts</label
           >
+        </div>
+        <h2>Aim mode</h2>
+        <div class="opts">
+          <label
+            >Sensitivity
+            <input type="number" id="setAimSens" min="0.01" max="20" step="0.01" />
+          </label>
+          <label
+            >Mouse DPI
+            <input type="number" id="setAimDpi" min="100" max="32000" step="50" />
+          </label>
+          <p class="hint" id="setAimHint">
+            0.022° of turn per mouse count at sensitivity 1, the scale many shooters use, so you can
+            type in the number from your game. DPI is only used to show cm per 360°.
+          </p>
         </div>
         <h2>Keys</h2>
         <div class="opts">

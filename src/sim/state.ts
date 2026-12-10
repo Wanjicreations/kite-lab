@@ -15,7 +15,7 @@ import type { EnemyKind } from '../config';
 import { createRng, type Rng } from '../core/rng';
 import { ARENA } from '../maps/arena';
 import type { MapDef } from '../maps/types';
-import type { ModeKey } from '../modes';
+import type { SimModeKey } from '../modes';
 import { createStats, type Stats } from './stats';
 
 /** Eight casters: three along the top and bottom edges, one on each side. */
@@ -167,7 +167,7 @@ export type RunStatus = 'running' | 'won' | 'lost';
 
 export interface SimState {
   readonly seed: number;
-  readonly mode: ModeKey;
+  readonly mode: SimModeKey;
   readonly difficultyKey: DifficultyKey;
   readonly difficulty: Difficulty;
   /** Attack speed and timing for this run (fixed once the run starts). */
@@ -226,7 +226,7 @@ export interface SimState {
 export interface CreateStateOptions {
   seed: number;
   /** Training mode; defaults to survival (the original horde). */
-  mode?: ModeKey;
+  mode?: SimModeKey;
   difficulty?: DifficultyKey;
   /** Attacks per second; defaults to the prototype's 0.9. */
   attackSpeed?: number;

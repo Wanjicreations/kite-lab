@@ -369,6 +369,10 @@ output {
   align-items: start;
 }
 
+.results-grid.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 @media (max-width: 900px) {
   .results-grid {
     grid-template-columns: minmax(0, 1fr);

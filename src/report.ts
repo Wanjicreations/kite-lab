@@ -2,7 +2,7 @@
 // percentage tracked in the history, and the coaching tip. Pure (no DOM).
 
 import { coachingTip, dodgeTip, focusTip, lastHitTip, type CoachTip } from './coach';
-import type { ModeKey } from './modes';
+import type { SimModeKey } from './modes';
 import type { StatsSummary } from './sim';
 
 export interface Tile {
@@ -12,7 +12,7 @@ export interface Tile {
 }
 
 /** The mode's headline percentage, stored with each run for the trend chart. */
-export function focusOf(mode: ModeKey, s: StatsSummary): number {
+export function focusOf(mode: SimModeKey, s: StatsSummary): number {
   switch (mode) {
     case 'kite':
     case 'survival':
@@ -27,7 +27,7 @@ export function focusOf(mode: ModeKey, s: StatsSummary): number {
 }
 
 /** Stat tiles below the score, in display order. */
-export function resultTiles(mode: ModeKey, s: StatsSummary): Tile[] {
+export function resultTiles(mode: SimModeKey, s: StatsSummary): Tile[] {
   switch (mode) {
     case 'kite':
       return [
@@ -136,7 +136,7 @@ export function resultTiles(mode: ModeKey, s: StatsSummary): Tile[] {
 
 /** `attackInterval` is the run's seconds between attacks (target focus judges kill times by it). */
 export function modeTip(
-  mode: ModeKey,
+  mode: SimModeKey,
   s: StatsSummary,
   survived: boolean,
   attackInterval: number,

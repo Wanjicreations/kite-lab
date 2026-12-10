@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SETTINGS,
   bindableKey,
+  clampAimDpi,
+  clampAimSensitivity,
   clampAttackSpeed,
   rebindKey,
   sanitizeSettings,
@@ -64,6 +66,8 @@ describe('loading settings', () => {
       muted: true,
       lockCursor: false,
       mouseSpeed: 35,
+      aimSensitivity: 0.8,
+      aimDpi: 1600,
       showRange: false,
       leftClickAttackMove: true,
       keys: { attackMove: 'q', stop: 'w', toggleRange: 'e' },
@@ -79,10 +83,22 @@ describe('loading settings', () => {
       muted: true,
       lockCursor: false,
       mouseSpeed: 35,
+      aimSensitivity: 0.8,
+      aimDpi: 1600,
       showRange: false,
       leftClickAttackMove: true,
       keys: { attackMove: 'q', stop: 'w', toggleRange: 'e' },
     });
+  });
+
+  it('clamps aim sensitivity and DPI, and falls back to the defaults', () => {
+    expect(sanitizeSettings({ aimSensitivity: 0 }).aimSensitivity).toBe(0.01);
+    expect(sanitizeSettings({ aimSensitivity: 99 }).aimSensitivity).toBe(20);
+    expect(sanitizeSettings({ aimSensitivity: 'fast' }).aimSensitivity).toBe(1);
+    expect(clampAimSensitivity(1.23456)).toBe(1.235);
+    expect(sanitizeSettings({ aimDpi: 5 }).aimDpi).toBe(100);
+    expect(sanitizeSettings({}).aimDpi).toBe(800);
+    expect(clampAimDpi(1600.4)).toBe(1600);
   });
 
   it('falls back to the default mode and map for unknown values', () => {
