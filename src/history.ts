@@ -1,10 +1,12 @@
-// Per-difficulty run history: pure data and validation (no DOM). Loading and
-// saving live in ui/storage.ts.
+// Run history per mode and difficulty: pure data and validation (no DOM). Loading
+// and saving live in ui/storage.ts. Runs are filed under historyKey(mode, difficulty).
 
 import { ATTACK_SPEED, DIFFICULTIES, type DifficultyKey } from './config';
+import { DEFAULT_MAP_ID, isMapId } from './maps';
+import { MODE_LIST, historyKey, isModeKey, type ModeKey } from './modes';
 import type { StatsSummary } from './sim';
 
-/** Runs kept per difficulty. */
+/** Runs kept per mode and difficulty. */
 export const HISTORY_LIMIT = 20;
 
 export interface RunRecord {
@@ -14,6 +16,14 @@ export interface RunRecord {
   survived: boolean;
   /** Attacks per second used for the run (runs saved before this existed: the default). */
   attackSpeed: number;
+  /** Dashers and spitters were on (runs saved before they existed: false). */
+  extraEnemies: boolean;
+  /** Training mode (runs saved before modes existed: kiting). */
+  mode: ModeKey;
+  /** Map id (runs saved before maps existed: the arena). */
+  map: string;
+  /** The mode's headline percentage (kiting: kite efficiency). */
+  focus: number;
   timeSurvived: number;
   kills: number;
   accuracy: number;
@@ -24,20 +34,23 @@ export interface RunRecord {
   apm: number;
 }
 
-export type History = Partial<Record<DifficultyKey, RunRecord[]>>;
+/** Keyed by historyKey(mode, difficulty). */
+export type History = Partial<Record<string, RunRecord[]>>;
 
-export function makeRecord(
-  at: number,
-  score: number,
-  survived: boolean,
-  s: StatsSummary,
-  attackSpeed: number,
-): RunRecord {
+export interface RunInfo {
+  at: number;
+  score: number;
+  survived: boolean;
+  attackSpeed: number;
+  extraEnemies: boolean;
+  mode: ModeKey;
+  map: string;
+  focus: number;
+}
+
+export function makeRecord(info: RunInfo, s: StatsSummary): RunRecord {
   return {
-    at,
-    score,
-    survived,
-    attackSpeed,
+    ...info,
     timeSurvived: s.timeSurvived,
     kills: s.kills,
     accuracy: s.accuracy,
@@ -49,10 +62,19 @@ export function makeRecord(
   };
 }
 
-/** Returns a new history with `run` appended, keeping the newest HISTORY_LIMIT runs. */
-export function addRun(history: History, difficulty: DifficultyKey, run: RunRecord): History {
-  const runs = [...(history[difficulty] ?? []), run].slice(-HISTORY_LIMIT);
-  return { ...history, [difficulty]: runs };
+/** Returns a new history with `run` appended under `key`, keeping the newest HISTORY_LIMIT. */
+export function addRun(history: History, key: string, run: RunRecord): History {
+  const runs = [...(history[key] ?? []), run].slice(-HISTORY_LIMIT);
+  return { ...history, [key]: runs };
+}
+
+/** Every key a run can be filed under. */
+export function allHistoryKeys(): string[] {
+  const keys: string[] = [];
+  for (const mode of MODE_LIST) {
+    for (const d of Object.keys(DIFFICULTIES) as DifficultyKey[]) keys.push(historyKey(mode, d));
+  }
+  return keys;
 }
 
 export interface Trend {
@@ -94,7 +116,14 @@ function sanitizeRun(raw: unknown): RunRecord | null {
     typeof r.attackSpeed === 'number' && Number.isFinite(r.attackSpeed)
       ? r.attackSpeed
       : ATTACK_SPEED.default;
-  return { ...(r as unknown as RunRecord), attackSpeed };
+  const extraEnemies = typeof r.extraEnemies === 'boolean' ? r.extraEnemies : false;
+  const mode = isModeKey(r.mode) ? r.mode : 'kite';
+  const map = isMapId(r.map) ? r.map : DEFAULT_MAP_ID;
+  const focus =
+    typeof r.focus === 'number' && Number.isFinite(r.focus)
+      ? r.focus
+      : (r.kiteEfficiency as number);
+  return { ...(r as unknown as RunRecord), attackSpeed, extraEnemies, mode, map, focus };
 }
 
 /** Builds a valid history from anything (e.g. parsed localStorage), dropping bad entries. */
@@ -102,7 +131,7 @@ export function sanitizeHistory(raw: unknown): History {
   const out: History = {};
   if (typeof raw !== 'object' || raw === null) return out;
   const r = raw as Record<string, unknown>;
-  for (const key of Object.keys(DIFFICULTIES) as DifficultyKey[]) {
+  for (const key of allHistoryKeys()) {
     const list = r[key];
     if (!Array.isArray(list)) continue;
     const runs = list.map(sanitizeRun).filter((x): x is RunRecord => x !== null);

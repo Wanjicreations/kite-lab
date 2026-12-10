@@ -13,7 +13,7 @@ export function cancelWindup(state: SimState): void {
     p.windupTicks = 0;
     p.cooldownTicks = 0;
     state.stats.cancels++;
-    emit(state, 'cancel', p.x, p.y - 30);
+    emit(state, 'cancel', p.x, p.y);
   }
 }
 

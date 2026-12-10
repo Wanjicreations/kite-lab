@@ -2,10 +2,23 @@
 // target ring pop, floating damage / score numbers, "auto cancelled".
 // Fixed-size pool, so spawning effects never allocates.
 
-import { FX_LIFETIME } from '../config';
+import { DODGE, FX_LIFETIME } from '../config';
 import type { SimEvent } from '../sim';
+import { STANDARD, type Palette } from './palette';
 
-type FxKind = 'move' | 'amove' | 'atk' | 'miss' | 'cancel' | 'dmg' | 'kill';
+type FxKind =
+  | 'move'
+  | 'amove'
+  | 'atk'
+  | 'miss'
+  | 'cancel'
+  | 'dmg'
+  | 'kill'
+  | 'puff'
+  | 'boom'
+  | 'lost'
+  | 'wrong'
+  | 'mark';
 
 interface Fx {
   active: boolean;
@@ -17,6 +30,7 @@ interface Fx {
 }
 
 const POOL_SIZE = 128;
+const BLAST_R = DODGE.blast.radius;
 const FONT_NUMBER = 'bold 16px system-ui,sans-serif';
 const FONT_CANCEL = 'bold 13px system-ui,sans-serif';
 
@@ -35,6 +49,8 @@ function label(sign: '-' | '+', v: number): string {
 export class FxSystem {
   private readonly pool: Fx[] = [];
   private next = 0;
+  /** Set by the game alongside the renderer's palette. */
+  palette: Palette = STANDARD;
 
   constructor() {
     for (let i = 0; i < POOL_SIZE; i++) {
@@ -63,14 +79,29 @@ export class FxSystem {
         case 'nearMiss':
           this.add('miss', ev.x, ev.y, 0);
           break;
-        case 'cancel':
-          this.add('cancel', ev.x, ev.y, 0);
+        case 'cancel': // text above the player
+          this.add('cancel', ev.x, ev.y - 30, 0);
           break;
         case 'damage':
-          this.add('dmg', ev.x, ev.y, ev.value);
+          this.add('dmg', ev.x, ev.y - 26, ev.value);
           break;
         case 'kill':
           this.add('kill', ev.x, ev.y, ev.value);
+          break;
+        case 'boltBlocked':
+          this.add('puff', ev.x, ev.y, 0);
+          break;
+        case 'wrongTarget':
+          this.add('wrong', ev.x, ev.y, 0);
+          break;
+        case 'newMark':
+          this.add('mark', ev.x, ev.y, 0);
+          break;
+        case 'minionLost':
+          this.add('lost', ev.x, ev.y, ev.value);
+          break;
+        case 'blastLanded':
+          this.add('boom', ev.x, ev.y, 0);
           break;
         default:
           break;
@@ -79,7 +110,8 @@ export class FxSystem {
   }
 
   update(dt: number): void {
-    for (const f of this.pool) {
+    for (let i = 0; i < this.pool.length; i++) {
+      const f = this.pool[i];
       if (!f.active) continue;
       f.t += dt;
       if (f.t >= FX_LIFETIME) f.active = false;
@@ -88,22 +120,42 @@ export class FxSystem {
 
   /** Ground-level effects, drawn under units. */
   drawUnder(ctx: CanvasRenderingContext2D): void {
-    for (const f of this.pool) {
+    for (let i = 0; i < this.pool.length; i++) {
+      const f = this.pool[i];
       if (!f.active) continue;
       const k = f.t / FX_LIFETIME;
       if (f.kind === 'move' || f.kind === 'amove') {
         if (k > 0.5) continue;
         const kk = k / 0.5;
         ctx.globalAlpha = 1 - kk;
-        ctx.strokeStyle = f.kind === 'move' ? 'rgb(110,255,150)' : 'rgb(255,100,100)';
+        ctx.strokeStyle = f.kind === 'move' ? this.palette.moveRing : this.palette.attackMoveRing;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(f.x, f.y, 16 * (1 - kk) + 4, 0, Math.PI * 2);
         ctx.stroke();
+      } else if (f.kind === 'puff') {
+        if (k > 0.35) continue;
+        const kk = k / 0.35;
+        ctx.globalAlpha = 1 - kk;
+        ctx.strokeStyle = this.palette.bolt;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, 4 + 10 * kk, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (f.kind === 'boom') {
+        // A blast landing: a quick flash that fades outward from its circle.
+        if (k > 0.4) continue;
+        const kk = k / 0.4;
+        ctx.globalAlpha = 1 - kk;
+        ctx.strokeStyle = this.palette.blastEdge;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, BLAST_R + 18 * kk, 0, Math.PI * 2);
+        ctx.stroke();
       } else if (f.kind === 'miss') {
         if (k > 0.5) continue;
         ctx.globalAlpha = 1 - k * 2;
-        ctx.strokeStyle = 'rgb(255,200,60)';
+        ctx.strokeStyle = this.palette.nearMiss;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(f.x - 7, f.y - 7);
@@ -119,32 +171,55 @@ export class FxSystem {
   /** Text and target pops, drawn over units. */
   drawOver(ctx: CanvasRenderingContext2D): void {
     ctx.textAlign = 'center';
-    for (const f of this.pool) {
+    for (let i = 0; i < this.pool.length; i++) {
+      const f = this.pool[i];
       if (!f.active) continue;
       const k = f.t / FX_LIFETIME;
       switch (f.kind) {
         case 'dmg':
           ctx.globalAlpha = 1 - k;
-          ctx.fillStyle = 'rgb(255,90,90)';
+          ctx.fillStyle = this.palette.damageText;
           ctx.font = FONT_NUMBER;
           ctx.fillText(label('-', f.val), f.x, f.y - k * 30);
           break;
         case 'kill':
           ctx.globalAlpha = 1 - k;
-          ctx.fillStyle = 'rgb(200,155,60)';
+          ctx.fillStyle = this.palette.killText;
           ctx.font = FONT_NUMBER;
           ctx.fillText(label('+', f.val), f.x, f.y - 10 - k * 30);
           break;
+        case 'wrong':
+          ctx.globalAlpha = 1 - k;
+          ctx.fillStyle = this.palette.cancelText;
+          ctx.font = FONT_CANCEL;
+          ctx.fillText('wrong target', f.x, f.y - 30 - k * 20);
+          break;
+        case 'mark':
+          // The new mark announces itself with a shrinking ring.
+          if (k > 0.5) break;
+          ctx.globalAlpha = 1 - k / 0.5;
+          ctx.strokeStyle = this.palette.enemy.priority;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, 70 - k * 90, 0, Math.PI * 2);
+          ctx.stroke();
+          break;
+        case 'lost':
+          ctx.globalAlpha = 1 - k;
+          ctx.fillStyle = this.palette.missedText;
+          ctx.font = FONT_CANCEL;
+          ctx.fillText(f.val === 1 ? 'too late' : 'missed', f.x, f.y - 14 - k * 20);
+          break;
         case 'cancel':
           ctx.globalAlpha = 1 - k;
-          ctx.fillStyle = 'rgb(255,200,60)';
+          ctx.fillStyle = this.palette.cancelText;
           ctx.font = FONT_CANCEL;
           ctx.fillText('auto cancelled', f.x, f.y - k * 20);
           break;
         case 'atk':
           if (k > 0.4) break;
           ctx.globalAlpha = 1 - k / 0.4;
-          ctx.strokeStyle = 'rgb(255,80,80)';
+          ctx.strokeStyle = this.palette.attackPop;
           ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.arc(f.x, f.y, 26 - k * 25, 0, Math.PI * 2);

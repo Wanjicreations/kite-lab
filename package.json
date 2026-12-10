@@ -4,6 +4,10 @@
   "version": "0.1.0",
   "description": "An aim and kiting trainer for MOBA marksman players.",
   "author": "Kite Lab",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Wanjicreations/kite-lab.git"
+  },
   "type": "module",
   "main": "electron/main.cjs",
   "engines": {
@@ -53,6 +57,14 @@
     },
     "electronLanguages": [
       "en-US"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Wanjicreations",
+        "repo": "kite-lab",
+        "releaseType": "release"
+      }
     ]
   },
   "devDependencies": {
@@ -69,6 +81,11 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "koffi": "^3.4.1"
+  },
+  "allowScripts": {
+    "koffi@3.4.1": true,
+    "electron-winstaller@5.4.0": true
   }
 }

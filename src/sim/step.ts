@@ -1,13 +1,20 @@
 import { RUN, RUN_TICKS, TICK_HZ } from '../config';
 import { applyCommand, type Command } from './commands';
+import { updateBolts } from './bolts';
+import { updateDodge } from './dodge';
+import { updateLastHit } from './lasthit';
+import { updateFocus } from './focus';
+import { MODES } from '../modes';
 import { emit } from './emit';
 import { updateEnemies, updateSpawner } from './enemies';
 import { recycleInPlace } from './math';
 import { updatePlayer } from './player';
 import { updateProjectiles } from './projectiles';
-import type { Enemy, Projectile, SimState } from './state';
+import type { Blast, Bolt, Enemy, Projectile, SimState } from './state';
 
 const enemyGone = (e: Enemy): boolean => e.dead;
+const boltGone = (b: Bolt): boolean => b.done;
+const blastGone = (b: Blast): boolean => b.done;
 const projectileGone = (p: Projectile): boolean => p.done;
 
 function savePrevious(state: SimState): void {
@@ -21,6 +28,10 @@ function savePrevious(state: SimState): void {
   for (const pr of state.projectiles) {
     pr.prevX = pr.x;
     pr.prevY = pr.y;
+  }
+  for (const b of state.bolts) {
+    b.prevX = b.x;
+    b.prevY = b.y;
   }
 }
 
@@ -39,9 +50,18 @@ export function stepSim(state: SimState, commands: readonly Command[] = []): voi
   state.time = state.tick / TICK_HZ;
 
   updatePlayer(state);
-  updateSpawner(state);
-  updateEnemies(state);
+  if (state.mode === 'dodge') {
+    updateDodge(state);
+  } else if (state.mode === 'lasthit') {
+    updateLastHit(state);
+  } else if (state.mode === 'target') {
+    updateFocus(state);
+  } else {
+    updateSpawner(state);
+    updateEnemies(state);
+  }
   updateProjectiles(state);
+  updateBolts(state);
 
   // Dead enemies go back to the pool and may be reused by next tick's spawner, so
   // drop every reference to them now. (Next tick would do exactly this anyway:
@@ -51,6 +71,8 @@ export function stepSim(state: SimState, commands: readonly Command[] = []): voi
   if (p.target && p.target.dead) p.target = null;
   recycleInPlace(state.projectiles, state.projectilePool, projectileGone);
   recycleInPlace(state.enemies, state.enemyPool, enemyGone);
+  recycleInPlace(state.bolts, state.boltPool, boltGone);
+  recycleInPlace(state.blasts, state.blastPool, blastGone);
 
   if (p.hp <= 0) {
     p.hp = 0;
@@ -58,8 +80,10 @@ export function stepSim(state: SimState, commands: readonly Command[] = []): voi
     emit(state, 'runEnd', p.x, p.y, 0);
   } else if (state.tick >= RUN_TICKS) {
     state.status = 'won';
-    state.survivalBonus = RUN.survivalBonusBase + Math.round(p.hp * RUN.survivalBonusPerHp);
-    state.score += state.survivalBonus;
+    if (MODES[state.mode].hasHp) {
+      state.survivalBonus = RUN.survivalBonusBase + Math.round(p.hp * RUN.survivalBonusPerHp);
+      state.score += state.survivalBonus;
+    }
     emit(state, 'runEnd', p.x, p.y, 1);
   }
 }

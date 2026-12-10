@@ -7,8 +7,9 @@ top-down action games, inspired by MOBA games:
 - **Kiting:** auto-attacking, then moving between attacks so enemies never catch you,
   without cancelling the attack by moving too early.
 
-Enemies chase you for 60 seconds. Shoot them, keep your distance, and get a breakdown
-of how cleanly you played at the end.
+Pick one of four 60-second training modes (kiting, last-hitting, skillshot dodging and
+target focus) on one of three maps, and get a breakdown of how cleanly you played at
+the end.
 
 This is a fan-made practice tool. All shapes and colours are original, and it uses no
 third-party game names, art, icons, sounds or fonts.
@@ -103,6 +104,13 @@ speed each run used. Runs at every speed share one history and best score per
 difficulty. Everything is saved in your browser (or, in
 the Windows app, in the app's own data folder).
 
+**Colour-blind friendly colours** (Settings → Visuals, off by default) switches to the
+Okabe–Ito palette, which stays distinct with red-green and blue-yellow colour
+blindness: grunts vermillion, runners orange, tanks pink, dashers green, spitters yellow
+and you sky blue. Move and attack-move clicks become blue and vermillion instead of
+green and red. Every enemy kind also gets its own shape inside (runners a dot, tanks a
+square), so no information is carried by colour alone.
+
 Sounds are short and synthesized in the browser with the Web Audio API (no audio
 files): shot fired, hit, kill, cancelled auto and taking damage. Sound starts after your
 first click or key press, as browsers require.
@@ -118,37 +126,89 @@ until the timer bar under you fills again. That gap is where kiting happens.
 - Shots are homing and always land unless the target dies first.
 - Grunts (red), runners (orange, from 12 s) and tanks (purple, from 28 s) deal contact
   damage at most once every 0.8 s each.
+- With **Dashers and spitters** on (Settings → Gameplay, on by default), two more kinds
+  join the mix. Each has a shape inside it, so they differ by more than colour:
+  - **Dashers** (teal, arrow, from 20 s) walk in, then stop for 0.5 s and show their
+    lane before lunging 280 units in a straight line. They rest for 0.6 s afterwards
+    (white outline): free hits.
+  - **Spitters** (pink, ring, from 34 s, at most 3 at a time) keep just outside your
+    range and fire slow bolts after a 0.55 s aim (dashed line and closing ring). Bolts
+    fly straight and stop at pillars, so step sideways or put a pillar between you.
+
+  Turn it off for the classic mix: the same seed then plays exactly as before, so old
+  scores stay comparable. Each run in your history records which mix it used.
+
 - Surviving the full minute adds a bonus of 500 + 5 × remaining HP.
 
 Difficulty changes enemy speed, spawn rate and the maximum number of enemies alive
 (Easy 9, Normal 13, Hard 17).
 
+## Training modes
+
+Pick the mode and map on the menu. Each mode keeps its own history and best scores per
+difficulty; kiting keeps the history and bests you already had.
+
+- **Kiting** (the original): enemies chase you; shoot them and move between autos so they
+  never reach you. Everything above and the stats table below describe this mode.
+- **Last-hitting**: every 14 seconds a wave of three melee and three ranged minions walks
+  in from the right and holds a line, while an unseen allied wave chips 2–6 health off
+  each of them every half second or so (faster on Hard). Your shots deal 10 damage, and
+  only the killing blow earns gold (20 for melee, 15 for ranged). A white tick on each
+  health bar marks where one shot kills; remember that the wind-up and the shot's flight
+  take time. Results: **CS** (your last hits out of minions that died), last hits, missed
+  minions, and **too late** (missed while your shot was already on the way).
+- **Skillshot dodge**: eight casters sit on the arena edge (diamonds). A caster lights
+  up and shows its lane, then fires a thin fast bolt or (from 15 s) a wide slow wave.
+  From 8 s, ground blasts mark a circle that lands 0.85 s later. Casters aim where you
+  are heading: not at all on Easy, about half way on Normal, mostly on Hard. Pillars
+  block shots. Each shot or blast that misses scores 100, plus the survival bonus.
+  Results: **dodged %**, shots dodged, hits taken, damage and move clicks per minute.
+- **Target focus**: a tight group (5, 7 or 9 units) drifts around the arena, its members
+  sliding over each other. One is marked (gold, with a crown and a pulsing ring) and is
+  drawn on top of the stack, so a click anywhere on it picks it. Kill it for 300 points
+  and the mark moves to another unit; each attack order that switches to an unmarked unit
+  costs 50. Results: **right target %**, marks killed, wrong targets and the average time
+  from a mark appearing to its death.
+
+Maps: **Pillar Arena** (the original four pillars), **Open Field** (no cover) and
+**Grove** (eight small pillars).
+
 ## What the stats mean
 
 | Stat                      | Meaning                                                                                                                                                                                       |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Score**                 | Points per kill (grunt 100, runner 150, tank 250) plus the survival bonus. The best score is saved per difficulty in your browser.                                                            |
+| **Score**                 | Points per kill (grunt 100, runner 150, tank 250, dasher and spitter 200) plus the survival bonus. The best score is saved per mode and difficulty in your browser.                           |
 | **Kills**                 | Enemies killed.                                                                                                                                                                               |
 | **Survived**              | Seconds until you were caught, or 60.0.                                                                                                                                                       |
 | **Target-click accuracy** | Right-clicks that landed on an enemy, divided by those plus **near-misses** (ground right-clicks within 34 units of an enemy, shown as a yellow X). Measures how precisely you click targets. |
 | **Kite efficiency**       | Of the time between a shot firing and the next attack becoming ready, the share you spent moving. High means you used the free time to reposition.                                            |
 | **Attack uptime**         | Shots × attack interval ÷ time survived (capped at 100%). How close you got to attacking non-stop.                                                                                            |
 | **Cancelled autos**       | Attacks you cancelled by moving or re-targeting during the wind-up.                                                                                                                           |
-| **Damage taken**          | Total contact damage.                                                                                                                                                                         |
+| **Damage taken**          | Total contact and bolt damage.                                                                                                                                                                |
+| **Dodged**                | Only with dashers and spitters: the share of lunges and bolts that missed you. Bolts stopped by a pillar count as dodged.                                                                     |
 | **APM**                   | Right-clicks, attack-moves and stops per minute.                                                                                                                                              |
 
 The aim is high kite efficiency **and** high uptime with few cancels: move between
 attacks, but be back in range and standing still when the timer is ready.
 
-Below the stats, the results screen shows your **last runs on that difficulty** (the
-newest 20 are kept per difficulty, in your browser): a small trend line for score and
-for kite efficiency, this run's change against your average, and each run's value on
-hover.
+Below the stats, the results screen shows your **last runs in that mode on that
+difficulty** (the newest 20 are kept for each, in your browser): a small trend line for
+score and for the mode's headline percentage (kite efficiency, CS, dodged or right
+target), this run's change against your average, and each run's value on hover.
+
+Beside the stats, **Where it happened** maps the run onto the arena: near-misses
+(yellow ✕), cancelled autos (blue ring), hits taken (magenta diamond), clicks on enemies
+(light dot), move clicks (grey dot, off by default) and the path you walked. The chips
+above the map switch each layer on and off and show its count. The timeline under the map
+lays the same mistakes out over the minute; hover it (or any mark) to see where you were
+at that moment, with everything more than a second away faded out.
 
 At the top of the results, a **coaching tip** points at the weakest part of the run:
-cancelled autos, click accuracy, kiting, attack uptime, or getting caught early. A stat
-only counts once there's enough data to judge it (for example at least 5 target clicks
-for accuracy).
+cancelled autos, click accuracy, kiting, attack uptime, dodging, or getting caught early.
+A stat only counts once there's enough data to judge it (for example at least 5 target
+clicks for accuracy). The other modes have their own tips: late shots and ignored
+minions when last-hitting, shots that got through when dodging, and wrong targets or
+slow kills in target focus (judged against your attack speed).
 
 ## Project layout
 
@@ -156,8 +216,12 @@ for accuracy).
 src/
   main.ts          wiring: loop, input, sim, renderer, overlays
   config.ts        every gameplay number (from the prototype) and difficulty settings
+  modes.ts         the training modes: names, menu text, how runs are filed
+  report.ts        per-mode results tiles, headline stat and coaching tip
   core/            fixed-timestep loop, input -> commands, seeded RNG, viewport
-  sim/             pure game logic: state, commands, player, enemies, projectiles, stats
+  sim/             pure game logic: state, commands, player, enemies, projectiles, bolts,
+                   stats, and one file per extra mode (lasthit, dodge, focus)
+  review.ts        run log for the results-screen click map (built from sim events)
   render/          canvas renderer, cached arena layer, HUD, effects, F3 overlay
   ui/              DOM overlays (menu, pause, results) and localStorage helpers
   maps/            map definitions as plain data
@@ -177,7 +241,14 @@ Design rules:
   time and applied at the start of the next sim tick. The renderer only reads state.
 - **Fixed timestep:** the sim runs at 180 ticks per second whatever the monitor's
   refresh rate; rendering interpolates between the last two ticks.
-- **No per-frame allocation:** enemies, projectiles, sim events and effects are pooled.
+- **Little per-frame garbage:** enemies, projectiles, bolts, sim events and effects are
+  pooled, so the garbage collector has little to do mid-run. Hot loops use indexed `for`
+  instead of `for…of` (V8 creates an iterator object for those until a function is
+  fully optimized), HUD numbers come from cached strings, and the renderer copies the
+  per-enemy palette values into flat fields rather than looking them up through the
+  nested palette object every enemy, every frame. Measured inside the browser, those
+  changes cut a Hard frame's drawing garbage by several times, though the absolute
+  numbers swing a lot between runs as the browser optimises the code differently.
 - The sim reports what happened through events (`fire`, `hit`, `kill`, `cancel`, …),
   which drive the visual effects.
 
@@ -186,25 +257,61 @@ Design rules:
 Maps are data in `src/maps/`. The sim only reads the `MapDef` fields, so a new map
 needs no sim changes.
 
-1. Copy `src/maps/arena.ts` to e.g. `src/maps/crossroads.ts` and export a new `MapDef`:
+1. Copy `src/maps/grove.ts` to e.g. `src/maps/crossroads.ts` and export a new `MapDef`
+   with its own `id` and `name`:
    - `world`: the logical size the canvas is letterboxed to (1600 × 900 for the arena).
    - `bounds`: the playable rectangle. Players and enemies are kept inside it.
    - `pillars`: circular obstacles `{ x, y, r }`. Units are pushed out of them.
    - `playerStart`: where the player spawns.
    - `spawnEdges`: line segments enemies spawn on. The spawner picks an edge at random,
      then a random point along it, retrying to stay at least 420 units from the player.
+     `sideEdges(bounds, inset)` gives the four sides.
    - `colors`: backdrop, floor, grid, walls and pillar colours.
-2. Use it: in `src/main.ts` replace `const map = ARENA;` with your map (or add a picker
-   to the menu that passes the chosen map to `createState`).
-3. Check it plays: `npm run dev`. To test it in the sim, pass `map` to
+2. Add it to `MAPS` in `src/maps/index.ts`. The menu's map picker lists it, and settings
+   and history store its `id`.
+3. Check it plays in every mode: `npm run dev`. Last-hitting minions stand 190–255 units
+   right of `playerStart`, and the skillshot casters sit on the playable edge, so keep
+   those spots clear of pillars. To test it in the sim, pass `map` to
    `createState({ seed, map })` in a test.
 
 The arena's floor texture, shadows and vignette are generated from the map data by
 `src/render/arena-layer.ts`, so they adapt automatically.
 
-## Planned, not built yet
+## Continuous integration
 
-- Last-hitting mode (minion-style waves, gold for last hits).
-- Skillshot-dodge mode.
-- Teamfight target selection (click the right target among overlapping units).
-- More maps.
+`.github/workflows/ci.yml` runs on every push and pull request once the project is on
+GitHub:
+
+- **Lint, type-check, test, build** (Ubuntu): `npm ci`, `npm run lint`,
+  `npm run typecheck`, `npm test`, `npm run build`.
+- **Windows installer** (after the checks pass): builds the installer and portable exe
+  and keeps them for 14 days as the `kite-lab-windows` artifact on the run's page. It
+  never publishes anything.
+
+## Releasing and auto-updates
+
+The installed Windows app checks the project's GitHub Releases a few seconds after it
+starts. If there's a newer version it downloads it in the background, shows "Version
+X is ready" on the menu, and installs it when you quit (or straight away with **Restart
+now**). The portable exe can't replace itself, so it only says a newer version exists,
+with a **Download** button that opens the releases page. When the check fails (offline,
+say), nothing is shown and it tries again next launch. The browser version needs none
+of this.
+
+To publish a release:
+
+1. Bump the version: `npm version patch` (or `minor` / `major`). This updates
+   `package.json`, commits and creates the matching `v1.2.3` tag.
+2. Push the commit and the tag: `git push --follow-tags`.
+3. `.github/workflows/release.yml` checks that the tag matches `package.json`, runs the
+   lint, type-check and tests, builds the installer and portable exe, and publishes
+   them as a GitHub Release with `latest.yml`, which installed copies read to find the
+   update.
+
+Updates come from `Wanjicreations/kite-lab` (the `publish` entry in `package.json`).
+The repository has to stay public for installed copies to download them.
+
+## Not built yet
+
+- Code signing for the Windows installer (needs a paid certificate), so Windows
+  SmartScreen warns on first launch.

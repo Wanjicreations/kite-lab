@@ -1,22 +1,32 @@
 import type { DifficultyKey } from '../config';
-import { coachingTip } from '../coach';
 import type { RunRecord } from '../history';
+import type { MapDef } from '../maps/types';
+import { MODES, type ModeKey } from '../modes';
+import { modeTip, resultTiles } from '../report';
+import type { RunLog } from '../review';
 import type { StatsSummary } from '../sim';
 import { byId, setVisible } from './dom';
 import { attackSpeedLabel } from '../settings';
+import { reviewPanel } from './review-map';
 import { trendTile } from './trend';
 
 export interface RunResult {
+  mode: ModeKey;
   survived: boolean;
   score: number;
   difficulty: DifficultyKey;
   /** Attacks per second used for this run. */
   attackSpeed: number;
+  /** Dashers and spitters were on. */
+  extraEnemies: boolean;
   summary: StatsSummary;
-  /** Best score for this difficulty before this run. */
+  /** Best score for this mode and difficulty before this run. */
   previousBest: number;
-  /** Recent runs on this difficulty, oldest first, ending with this one. */
+  /** Recent runs on this mode and difficulty, oldest first, ending with this one. */
   history: readonly RunRecord[];
+  /** Clicks, mistakes and path, for the click map. */
+  log: RunLog;
+  map: MapDef;
 }
 
 const fmtInt = (v: number): string => Math.round(v).toLocaleString('en-US');
@@ -32,6 +42,8 @@ export class ResultsOverlay {
   private readonly box = byId('statsBox');
   private readonly coach = byId('coachTip');
   private readonly trends = byId('trendBox');
+  private readonly review = byId('reviewBox');
+  private disposeReview: (() => void) | null = null;
 
   constructor(onAgain: () => void, onMenu: () => void) {
     byId('againBtn', HTMLButtonElement).addEventListener('click', onAgain);
@@ -40,20 +52,26 @@ export class ResultsOverlay {
 
   show(r: RunResult): void {
     const s = r.summary;
+    const mode = MODES[r.mode];
     const isBest = r.score > r.previousBest;
-    this.title.textContent = r.survived ? 'Survived! 🏹' : 'You got caught';
+    this.title.textContent = mode.hasHp
+      ? r.survived
+        ? 'Survived! 🏹'
+        : 'You got caught'
+      : `${mode.name}: time!`;
+    const classic = r.mode === 'kite' && !r.extraEnemies ? ' · classic enemies' : '';
+    const speed = mode.attacks ? ` · ${attackSpeedLabel(r.attackSpeed)} attacks` : '';
     this.box.innerHTML =
-      `<div class="stat big"><b>${r.score}</b><span>${isBest ? 'NEW BEST' : `Best: ${r.previousBest}`} · ${r.difficulty} · ${attackSpeedLabel(r.attackSpeed)} attacks</span></div>` +
-      tile(s.kills, 'Kills') +
-      tile(`${s.timeSurvived.toFixed(1)}s`, 'Survived') +
-      tile(`${s.accuracy}%`, 'Target-click accuracy', 'Right-clicks on enemies vs. near-misses') +
-      tile(`${s.kiteEfficiency}%`, 'Kite efficiency', 'Time spent moving between autos') +
-      tile(`${s.uptime}%`, 'Attack uptime', 'How close you got to max DPS') +
-      tile(s.cancels, 'Cancelled autos', 'Moved during wind-up') +
-      tile(s.damageTaken, 'Damage taken') +
-      tile(s.apm, 'APM');
+      `<div class="stat big"><b>${r.score}</b><span>${isBest ? 'NEW BEST' : `Best: ${r.previousBest}`} · ${mode.name} · ${r.difficulty} · ${r.map.name}${speed}${classic}</span></div>` +
+      resultTiles(r.mode, s)
+        .map((t) => tile(t.value, t.label, t.hint))
+        .join('');
     this.showTrends(r);
-    const tip = coachingTip(s, r.survived);
+    this.disposeReview?.();
+    const panel = reviewPanel({ log: r.log, map: r.map, timeSurvived: s.timeSurvived });
+    this.disposeReview = panel.dispose;
+    this.review.replaceChildren(panel.root);
+    const tip = modeTip(r.mode, s, r.survived, 1 / r.attackSpeed);
     const label = document.createElement('b');
     label.textContent = tip.area === 'none' ? 'Nice: ' : 'Coach: ';
     this.coach.replaceChildren(label, tip.text);
@@ -63,10 +81,9 @@ export class ResultsOverlay {
   private showTrends(r: RunResult): void {
     const runs = r.history;
     const heading = document.createElement('h2');
+    const where = `${MODES[r.mode].name.toLowerCase()} on ${r.difficulty}`;
     heading.textContent =
-      runs.length > 1
-        ? `Your last ${runs.length} runs on ${r.difficulty}`
-        : `Progress on ${r.difficulty}`;
+      runs.length > 1 ? `Your last ${runs.length} runs: ${where}` : `Progress: ${where}`;
     const grid = document.createElement('div');
     grid.className = 'stats';
     grid.append(
@@ -77,8 +94,8 @@ export class ResultsOverlay {
         formatDelta: (d) => signed(d, ''),
       }),
       trendTile({
-        label: 'Kite efficiency',
-        values: runs.map((x) => x.kiteEfficiency),
+        label: MODES[r.mode].focusLabel,
+        values: runs.map((x) => x.focus),
         format: (v) => `${fmtInt(v)}%`,
         formatDelta: (d) => signed(d, ' pts'),
         yMax: 100,

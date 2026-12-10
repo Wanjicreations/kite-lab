@@ -20,6 +20,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { createCursorClip } = require('./cursor-clip.cjs');
+const { createUpdater } = require('./updater.cjs');
 
 const SCHEME = 'app';
 const HOST = 'kite-lab';
@@ -200,7 +201,14 @@ if (!app.requestSingleInstanceLock()) {
     // The page asks for the lock only while a run is active and unpaused.
     ipcMain.on('kite:cursor-lock', (_e, on) => cursorClip?.setWanted(Boolean(on)));
 
+    const updater = createUpdater((status) => win?.webContents.send('kite:update', status));
+    ipcMain.handle('kite:get-update', () => updater.status);
+    ipcMain.handle('kite:get-version', () => app.getVersion());
+    ipcMain.on('kite:update-restart', () => updater.restart());
+    ipcMain.on('kite:update-download', () => updater.openDownload());
+
     createWindow();
+    updater.start();
   });
 
   app.on('before-quit', () => cursorClip?.release());

@@ -17,6 +17,20 @@ export interface Stats {
   betweenAutoMovingTicks: number;
   /** Right-clicks, attack-moves and stops. */
   actions: number;
+  /** Lunges started plus bolts that finished (hit you, hit a pillar or faded). */
+  dodgeChances: number;
+  /** Of those, lunges and bolts that hit you. */
+  dodgeFails: number;
+  /** Last-hitting: minions that died to the allied wave instead of your shot. */
+  missed: number;
+  /** Of those, ones that died while you were winding up on them or your shot was in flight. */
+  lateShots: number;
+  /** Target focus: marked units killed, and the ticks it took in total. */
+  marks: number;
+  markTicks: number;
+  /** Target focus: attack orders that switched to the marked unit, or to another one. */
+  rightTargets: number;
+  wrongTargets: number;
 }
 
 export function createStats(): Stats {
@@ -31,6 +45,14 @@ export function createStats(): Stats {
     betweenAutoTicks: 0,
     betweenAutoMovingTicks: 0,
     actions: 0,
+    dodgeChances: 0,
+    dodgeFails: 0,
+    missed: 0,
+    lateShots: 0,
+    marks: 0,
+    markTicks: 0,
+    rightTargets: 0,
+    wrongTargets: 0,
   };
 }
 
@@ -51,6 +73,23 @@ export interface StatsSummary {
   cancels: number;
   damageTaken: number;
   apm: number;
+  /** Lunges and bolts you could have been hit by (0 without dashers / spitters). */
+  dodgeChances: number;
+  /** Share of those that missed you, %. */
+  dodged: number;
+  /** Of those, the ones that hit you. */
+  dodgeHits: number;
+  /** Last-hitting: minions you killed / minions that died, %. */
+  csPercent: number;
+  missed: number;
+  lateShots: number;
+  /** Target focus: marked units killed. */
+  marks: number;
+  /** Target focus: average seconds from a mark appearing to its death (0 if none). */
+  markTime: number;
+  wrongTargets: number;
+  /** Target focus: attack orders on the marked unit / all attack orders, %. */
+  rightTarget: number;
 }
 
 export const pct = (a: number, b: number): number => (b > 0 ? Math.round((a / b) * 100) : 0);
@@ -73,5 +112,15 @@ export function summarize(
     cancels: stats.cancels,
     damageTaken: stats.damageTaken,
     apm: t > 0 ? Math.round(stats.actions / (t / 60)) : 0,
+    dodgeChances: stats.dodgeChances,
+    dodged: pct(Math.max(0, stats.dodgeChances - stats.dodgeFails), stats.dodgeChances),
+    dodgeHits: stats.dodgeFails,
+    csPercent: pct(stats.kills, stats.kills + stats.missed),
+    missed: stats.missed,
+    lateShots: stats.lateShots,
+    marks: stats.marks,
+    markTime: stats.marks > 0 ? Math.round((stats.markTicks / stats.marks / TICK_HZ) * 10) / 10 : 0,
+    wrongTargets: stats.wrongTargets,
+    rightTarget: pct(stats.rightTargets, stats.rightTargets + stats.wrongTargets),
   };
 }

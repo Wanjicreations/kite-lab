@@ -6,6 +6,10 @@ const run = (score: number, kite = 50): RunRecord => ({
   score,
   survived: true,
   attackSpeed: 0.9,
+  extraEnemies: true,
+  mode: 'kite',
+  map: 'arena',
+  focus: kite,
   timeSurvived: 60,
   kills: 10,
   accuracy: 80,
@@ -55,5 +59,28 @@ describe('attack speed in history', () => {
     void _;
     const h = sanitizeHistory({ normal: [old, { ...run(6), attackSpeed: 1.5 }] });
     expect(h.normal?.map((r) => r.attackSpeed)).toEqual([0.9, 1.5]);
+  });
+
+  it('marks runs saved before dashers and spitters existed as classic', () => {
+    const { extraEnemies: _, ...old } = run(5);
+    void _;
+    const h = sanitizeHistory({ normal: [old, run(6)] });
+    expect(h.normal?.map((r) => r.extraEnemies)).toEqual([false, true]);
+  });
+});
+
+describe('modes and maps in history', () => {
+  it('fills in kiting, the arena and kite efficiency for runs saved before modes', () => {
+    const { mode: _m, map: _p, focus: _f, ...old } = run(5, 42);
+    void _m;
+    void _p;
+    void _f;
+    const h = sanitizeHistory({ normal: [old] });
+    expect(h.normal?.[0]).toMatchObject({ mode: 'kite', map: 'arena', focus: 42 });
+  });
+
+  it('falls back to the arena for an unknown map id', () => {
+    const h = sanitizeHistory({ normal: [{ ...run(5), map: 'gone' }] });
+    expect(h.normal?.[0].map).toBe('arena');
   });
 });

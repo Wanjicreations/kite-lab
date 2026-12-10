@@ -31,7 +31,7 @@ export function updateProjectiles(state: SimState): void {
     if (d <= PLAYER.projectileSpeed * DT + t.radius * 0.5) {
       pr.done = true;
       st.hits++;
-      t.hp -= PLAYER.damagePerHit;
+      t.hp -= state.playerDamage;
       t.flash = ENEMY.hitFlash;
       emit(state, 'hit', t.x, t.y);
       if (t.hp <= 0) {

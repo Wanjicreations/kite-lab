@@ -53,8 +53,12 @@ describe('loading settings', () => {
 
   it('keeps valid values and clamps volume', () => {
     const s = sanitizeSettings({
+      mode: 'kite',
+      map: 'grove',
       difficulty: 'hard',
       attackSpeed: 1.53,
+      extraEnemies: false,
+      colorblind: true,
       volume: 3,
       muted: true,
       lockCursor: false,
@@ -63,8 +67,12 @@ describe('loading settings', () => {
       keys: { attackMove: 'q', stop: 'w', toggleRange: 'e' },
     });
     expect(s).toEqual({
+      mode: 'kite',
+      map: 'grove',
       difficulty: 'hard',
       attackSpeed: 1.55,
+      extraEnemies: false,
+      colorblind: true,
       volume: 1,
       muted: true,
       lockCursor: false,
@@ -72,6 +80,12 @@ describe('loading settings', () => {
       leftClickAttackMove: true,
       keys: { attackMove: 'q', stop: 'w', toggleRange: 'e' },
     });
+  });
+
+  it('falls back to the default mode and map for unknown values', () => {
+    const s = sanitizeSettings({ mode: 'speedrun', map: 'moon' });
+    expect(s.mode).toBe(DEFAULT_SETTINGS.mode);
+    expect(s.map).toBe(DEFAULT_SETTINGS.map);
   });
 
   it('clamps attack speed to 0.6-2.5 in 0.05 steps', () => {

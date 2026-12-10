@@ -14,7 +14,7 @@ body {
   user-select: none;
 }
 
-canvas {
+#game {
   display: block;
   width: 100vw;
   height: 100vh;
@@ -138,6 +138,11 @@ select {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   margin: 14px 0 18px;
+}
+
+/* The run's tiles follow a full-width score tile; a lone last tile fills its row. */
+#statsBox > .stat:last-child:nth-child(even) {
+  grid-column: 1 / -1;
 }
 
 .stat {
@@ -350,4 +355,114 @@ output {
 .coach {
   margin: 10px 0 0;
   line-height: 1.45;
+}
+
+/* Results: stats on the left, click map on the right; stacked on narrow screens. */
+#over .panel {
+  max-width: 1080px;
+}
+
+.results-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .results-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.review h2 {
+  margin-top: 14px;
+}
+
+.review-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.review-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #c9d1d9;
+  background: #0e141c;
+  border: 1px solid #223042;
+  border-radius: 999px;
+}
+
+.review-chip[aria-pressed='false'] {
+  color: #6b7a8c;
+  border-style: dashed;
+}
+
+.review-chip[aria-pressed='false'] .review-swatch {
+  opacity: 0.3;
+}
+
+.review-swatch {
+  width: 16px;
+  height: 16px;
+}
+
+.review-map-wrap {
+  position: relative;
+}
+
+.review-map {
+  display: block;
+  width: 100%;
+  border: 1px solid #223042;
+  border-radius: 8px;
+}
+
+.review-time {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  cursor: crosshair;
+}
+
+.review-tip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 8px));
+  background: #1d2633;
+  border: 1px solid #2f3d50;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 11px;
+  color: #e6edf3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Windows app: update notice and version on the menu. */
+.tip.update {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 0;
+  border-left-color: #58a6ff;
+}
+.tip.update.hidden {
+  display: none;
+}
+.tip.update button {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.version {
+  margin-top: 10px;
+  font-size: 11px;
+  color: #5d6b7a;
+  text-align: right;
 }

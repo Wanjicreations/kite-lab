@@ -15,7 +15,7 @@
     <div id="menu" class="overlay">
       <div class="panel">
         <h1>Kite <span>Lab</span></h1>
-        <p class="sub">
+        <p class="sub" id="modeBlurb">
           An ADC kiting trainer. Enemies chase you. Auto-attack them, then move between autos so
           they never reach you. Survive 60 seconds and score as high as you can.
         </p>
@@ -31,11 +31,19 @@
           <kbd>Esc</kbd>
           <div>Pause</div>
         </div>
-        <div class="tip">
+        <div class="tip" id="menuTip">
           Moving during the wind-up (the gold arc) <b>cancels</b> your auto. Let the shot fire,
           <i>then</i> move.
         </div>
         <div class="opts">
+          <label
+            >Mode
+            <select id="optMode"></select
+          ></label>
+          <label
+            >Map
+            <select id="optMap"></select
+          ></label>
           <label
             >Difficulty
             <select id="optDiff">
@@ -51,6 +59,11 @@
           <button class="secondary" id="settingsBtn">Settings</button>
           <button class="secondary hidden" id="quitAppBtn">Quit</button>
         </div>
+        <div class="tip update hidden" id="updateNotice">
+          <span id="updateText"></span>
+          <button class="secondary hidden" id="updateBtn"></button>
+        </div>
+        <div class="version hidden" id="appVersion"></div>
       </div>
     </div>
 
@@ -70,8 +83,13 @@
       <div class="panel">
         <h1 id="overTitle">Run complete</h1>
         <div class="tip coach" id="coachTip"></div>
-        <div class="stats" id="statsBox"></div>
-        <div id="trendBox"></div>
+        <div class="results-grid">
+          <div>
+            <div class="stats" id="statsBox"></div>
+            <div id="trendBox"></div>
+          </div>
+          <div id="reviewBox"></div>
+        </div>
         <div class="row">
           <button id="againBtn">Play again (R)</button>
           <button class="secondary" id="menuBtn">Menu</button>
@@ -101,6 +119,12 @@
             Attacks per second (default 0.90). Faster attacks leave less time to move between them.
             Applies from the next run.
           </p>
+          <label><input type="checkbox" id="setExtra" /> Dashers and spitters</label>
+          <p class="hint">
+            Dashers (arrow inside) stop, show their lane, then lunge. Spitters (ring inside) keep
+            their distance and fire bolts that fly straight. Step sideways to dodge both. Applies
+            from the next run.
+          </p>
           <label
             ><input type="checkbox" id="setLcam" /> Left-click = attack-move (no need to press
             <span data-key-label="attackMove">A</span>)</label
@@ -119,6 +143,15 @@
           </div>
           <p class="hint" id="bindHint">
             Click a key, then press the new one. Esc cancels. R, Esc, Space and F3 are reserved.
+          </p>
+        </div>
+        <h2>Visuals</h2>
+        <div class="opts">
+          <label><input type="checkbox" id="setColorblind" /> Colour-blind friendly colours</label>
+          <p class="hint">
+            Uses colours that stay distinct with red–green and blue–yellow colour blindness, never
+            uses red and green for attack and move, and puts a shape inside every enemy. Applies
+            straight away.
           </p>
         </div>
         <h2>Sound</h2>
