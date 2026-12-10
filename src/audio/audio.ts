@@ -63,6 +63,18 @@ export class SoundPlayer {
     }
   }
 
+  /** Plays one sound now (for the aim mode, which has no sim events). */
+  play(kind: SoundKind): void {
+    const ctx = this.ctx;
+    const out = this.master;
+    if (!ctx || !out || ctx.state !== 'running' || this.gain() === 0) return;
+    const t = ctx.currentTime;
+    const last = this.lastPlayed[kind] ?? -1;
+    if (t - last < MIN_GAP) return;
+    this.lastPlayed[kind] = t;
+    playSound(ctx, out, kind, t);
+  }
+
   /** Perceived loudness is roughly logarithmic, so square the slider value. */
   private gain(): number {
     return this.muted ? 0 : this.volume * this.volume;

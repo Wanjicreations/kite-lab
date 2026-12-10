@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SETTINGS,
   bindableKey,
+  clampAimDpi,
   clampAttackSpeed,
+  mouseSlider,
   rebindKey,
   sanitizeSettings,
 } from '../src/settings';
@@ -64,6 +66,7 @@ describe('loading settings', () => {
       muted: true,
       lockCursor: false,
       mouseSpeed: 35,
+      aimDpi: 1600,
       showRange: false,
       leftClickAttackMove: true,
       keys: { attackMove: 'q', stop: 'w', toggleRange: 'e' },
@@ -79,10 +82,17 @@ describe('loading settings', () => {
       muted: true,
       lockCursor: false,
       mouseSpeed: 35,
+      aimDpi: 1600,
       showRange: false,
       leftClickAttackMove: true,
       keys: { attackMove: 'q', stop: 'w', toggleRange: 'e' },
     });
+  });
+
+  it('clamps mouse DPI and falls back to the default', () => {
+    expect(sanitizeSettings({ aimDpi: 5 }).aimDpi).toBe(100);
+    expect(sanitizeSettings({}).aimDpi).toBe(800);
+    expect(clampAimDpi(1600.4)).toBe(1600);
   });
 
   it('falls back to the default mode and map for unknown values', () => {
@@ -106,9 +116,11 @@ describe('loading settings', () => {
 });
 
 describe('mouse sensitivity', () => {
-  it('defaults to your Windows speed (null)', () => {
+  it('starts unset (null) and reads as 50 until chosen', () => {
     expect(DEFAULT_SETTINGS.mouseSpeed).toBeNull();
     expect(sanitizeSettings({}).mouseSpeed).toBeNull();
+    expect(mouseSlider(DEFAULT_SETTINGS)).toBe(50);
+    expect(mouseSlider({ ...DEFAULT_SETTINGS, mouseSpeed: 35 })).toBe(35);
   });
 
   it('keeps 0..100 in steps of 5, rounding and clamping anything else', () => {

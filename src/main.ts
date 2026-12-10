@@ -1,6 +1,19 @@
 // Boot: wires the fixed-step loop, input, simulation, renderer and DOM overlays.
 
 import './style.css';
+import { turnMultiplier } from './aim/config';
+import { aimRecord } from './aim/report';
+import { AimPointer } from './aim/pointer';
+import { AimRenderer } from './aim/render';
+import {
+  aimLook,
+  aimShoot,
+  aimSummary,
+  aimTick,
+  createAimState,
+  takeAimEvents,
+  type AimState,
+} from './aim/sim';
 import { SoundPlayer } from './audio/audio';
 import { CLICK, DT } from './config';
 import { startLoop } from './core/loop';
@@ -32,7 +45,7 @@ import { addRun, makeRecord } from './history';
 import { focusOf } from './report';
 import { historyKey } from './modes';
 import { createRunLog, recordEvents, recordPath } from './review';
-import type { Settings } from './settings';
+import { clampMouseSpeed, mouseSlider, type Settings } from './settings';
 
 let settings: Settings = loadSettings();
 let map = mapById(settings.map);
@@ -44,6 +57,11 @@ const debug = new DebugOverlay();
 const audio = new SoundPlayer();
 
 let state: SimState | null = null;
+/** The first-person aim run, if one is on (then `state` is null). */
+let aim: AimState | null = null;
+/** Aim run started but the pointer isn't locked yet: the clock waits for a click. */
+let aimWaiting = false;
+const aimRenderer = new AimRenderer();
 let paused = false;
 let endHandled = false;
 let showRange = true;
@@ -56,16 +74,47 @@ const inputOptions: InputOptions = {
   keys: settings.keys,
 };
 
-const isActive = (): boolean => state !== null && state.status === 'running' && !paused;
+const isActive = (): boolean =>
+  !paused &&
+  ((state !== null && state.status === 'running') ||
+    (aim !== null && aim.status === 'running' && !aimWaiting));
+
+const aimPointer = new AimPointer(canvas, {
+  onLook: (dx, dy) => {
+    if (aim && isActive()) aimLook(aim, dx, dy, turnMultiplier(mouseSlider(settings)));
+  },
+  onShoot: () => {
+    if (aim && isActive()) aimShoot(aim);
+  },
+  onLockChange: (locked) => {
+    if (!aim || aim.status !== 'running') return;
+    if (locked) {
+      // Starting, or resuming from pause.
+      aimWaiting = false;
+      if (paused) setPaused(false);
+      loop.resetClock();
+    } else if (!aimWaiting && !paused) {
+      setPaused(true);
+    }
+  },
+});
+// Before the first lock (or if it was refused), clicking the view starts the run.
+canvas.addEventListener('mousedown', (e) => {
+  if (aim && aim.status === 'running' && aimWaiting && e.button === 0) aimPointer.lock();
+});
 
 const input = new Input(canvas, view, inputOptions, {
   getState: () => state,
   isActive,
   onPauseToggle: () => {
-    if (state && state.status === 'running' && !settingsPanel.visible) setPaused(!paused);
+    if (settingsPanel.visible) return;
+    if (state && state.status === 'running') setPaused(!paused);
+    // Aim: Esc pauses. Resuming needs a click (pointer lock can't be taken on Esc).
+    else if (aim && aim.status === 'running' && !aimWaiting && !paused) setPaused(true);
   },
   onRestart: () => {
-    if (state && state.status !== 'running' && results.visible) startGame();
+    const over = (state && state.status !== 'running') || (aim && aim.status !== 'running');
+    if (over && results.visible) startGame();
   },
   onToggleRange: () => {
     showRange = !showRange;
@@ -112,7 +161,8 @@ menu.update(settings);
 audio.setVolume(settings.volume, settings.muted);
 applyPalette();
 const pauseUi = new PauseOverlay(
-  () => setPaused(false),
+  // Aim: resume once the pointer is locked again (see onLockChange).
+  () => (aim ? aimPointer.lock() : setPaused(false)),
   () => {
     pauseUi.setVisible(false);
     settingsPanel.open(() => pauseUi.setVisible(true));
@@ -122,14 +172,30 @@ const pauseUi = new PauseOverlay(
 const results = new ResultsOverlay(startGame, () => {
   results.hide();
   state = null;
+  aim = null;
   menu.show();
 });
+const pauseHint = byId('pauseHint');
 if (desktop) {
   setupDesktopUi(desktop);
   desktop.setMouseSpeed(settings.mouseSpeed);
+  // First launch with the slider: start it at the player's own pointer speed, so nothing
+  // changes until they move it.
+  if (settings.mouseSpeed === null) {
+    void desktop.getMouseSpeed().then((level) => {
+      if (settings.mouseSpeed === null && typeof level === 'number' && level >= 1) {
+        applySettings({ ...settings, mouseSpeed: clampMouseSpeed(level * 5) });
+      }
+    });
+  }
 }
 
 function startGame(): void {
+  if (settings.mode === 'aim') {
+    startAim();
+    return;
+  }
+  aim = null;
   showRange = settings.showRange;
   map = mapById(settings.map);
   renderer.setMap(map);
@@ -153,9 +219,36 @@ function startGame(): void {
   loop.resetClock();
 }
 
+function startAim(): void {
+  state = null;
+  aim = createAimState({ seed: randomSeed(), difficulty: settings.difficulty });
+  aimWaiting = true;
+  paused = false;
+  endHandled = false;
+  aimRenderer.clear();
+  input.reset();
+  menu.hide();
+  results.hide();
+  pauseUi.setVisible(false);
+  loop.resetClock();
+  // Start and Play again are clicks, so this usually locks at once and the clock starts;
+  // otherwise the view shows "Click to start".
+  aimPointer.lock();
+}
+
 function setPaused(v: boolean): void {
-  if (!state || state.status !== 'running') return;
+  const running = (state && state.status === 'running') || (aim && aim.status === 'running');
+  if (!running) return;
   paused = v;
+  pauseHint.textContent = aim
+    ? 'Click Resume to pick the mouse back up.'
+    : 'Press Esc or click Resume.';
+  if (aim) {
+    if (v) aimPointer.unlock();
+    pauseUi.setVisible(v);
+    loop.resetClock();
+    return;
+  }
   // Pausing releases a held right button, like the prototype.
   input.releaseHeld();
   input.armed = false;
@@ -167,6 +260,8 @@ function quitToMenu(): void {
   paused = false;
   pauseUi.setVisible(false);
   state = null;
+  aim = null;
+  aimPointer.unlock();
   menu.show();
 }
 
@@ -212,6 +307,27 @@ function endRun(s: SimState): void {
   });
 }
 
+function endAim(a: AimState): void {
+  endHandled = true;
+  aimPointer.unlock();
+  const key = historyKey('aim', a.difficulty);
+  const summary = aimSummary(a);
+  const best = loadBest();
+  const previousBest = best[key] ?? 0;
+  if (summary.score > previousBest) {
+    best[key] = summary.score;
+    saveBest(best);
+  }
+  const history = addRun(loadHistory(), key, aimRecord(Date.now(), summary));
+  saveHistory(history);
+  results.showAim({
+    difficulty: a.difficulty,
+    summary,
+    previousBest,
+    history: history[key] ?? [],
+  });
+}
+
 // Windows app: confine the cursor while a run is active (sent only on change).
 let cursorLocked = false;
 function updateCursorLock(active: boolean): void {
@@ -240,11 +356,20 @@ const renderOpts = {
 const loop = startLoop(DT, {
   shouldStep: isActive,
   step: () => {
+    if (aim) {
+      aimTick(aim, DT);
+      ticksThisFrame++;
+      return;
+    }
     if (!state) return;
     stepSim(state, input.takeCommands());
     ticksThisFrame++;
   },
   render: (alpha, frameDt) => {
+    if (aim) {
+      renderAim(aim, frameDt);
+      return;
+    }
     const s = state;
     if (s) {
       fx.consume(s.events, s.eventCount);
@@ -278,6 +403,24 @@ const loop = startLoop(DT, {
   },
 });
 
+function renderAim(a: AimState, frameDt: number): void {
+  const events = takeAimEvents(a);
+  aimRenderer.consume(events);
+  for (const e of events) {
+    if (e.type === 'shot') audio.play('shot');
+    else if (e.type === 'hit') audio.play('pop');
+  }
+  if (a.status !== 'running' && !endHandled) endAim(a);
+  aimRenderer.update(frameDt);
+  aimRenderer.draw(renderer.context, a, { waiting: aimWaiting });
+  debug.sample(frameDt, ticksThisFrame);
+  ticksThisFrame = 0;
+  debug.draw(renderer.context, canvas.width, view.dpr);
+  // Pointer lock confines the mouse; the Windows cursor clip would only fight it.
+  updateCursorLock(false);
+  setCursor(aimWaiting || paused ? 'default' : 'none');
+}
+
 // Keep the backing store matched to the window and device-pixel ratio.
 function watchDpr(): void {
   const mq = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
@@ -300,6 +443,10 @@ if (import.meta.env.DEV) {
       get state() {
         return state;
       },
+      get aim() {
+        return aim;
+      },
+      aimPointer,
       view,
       input,
       renderer,

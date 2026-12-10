@@ -8,6 +8,7 @@ import {
   type DifficultyKey,
   type KeyBindings,
 } from './config';
+import { AIM_DPI } from './aim/config';
 import { DEFAULT_MAP_ID, isMapId } from './maps';
 import { DEFAULT_MODE, isModeKey, type ModeKey } from './modes';
 
@@ -31,19 +32,29 @@ export interface Settings {
   muted: boolean;
   /** Windows app: keep the cursor inside the window during a run. */
   lockCursor: boolean;
-  /** Windows app: mouse sensitivity while the game is focused (MOUSE_SPEED.min..max in
-   *  steps), or null to keep your Windows pointer speed. */
+  /** Mouse sensitivity, MOUSE_SPEED.min..max in steps. Sets the cursor speed while the
+   *  game is focused (Windows app) and the turn speed in Aim mode. null until chosen:
+   *  the Windows app then fills in the player's own pointer speed. */
   mouseSpeed: number | null;
+  /** Mouse DPI, only used to show the sensitivity as cm per 360° in Aim mode. */
+  aimDpi: number;
 }
 
-/** Mouse sensitivity slider. 50 is Windows' default pointer speed; each step of 5 is one
- *  of Windows' 20 speed levels. */
+/** Mouse sensitivity slider, 0..100 in steps of 5. 50 is the default speed. */
 export const MOUSE_SPEED = { min: 0, max: 100, step: 5, default: 50 } as const;
 
 /** Rounds to the nearest step and clamps to the slider. */
 export function clampMouseSpeed(v: number): number {
   const { min, max, step } = MOUSE_SPEED;
   return Math.round(Math.min(max, Math.max(min, v)) / step) * step;
+}
+
+/** The slider value in effect: the chosen one, or the default before one is chosen. */
+export const mouseSlider = (s: Settings): number => s.mouseSpeed ?? MOUSE_SPEED.default;
+
+/** Clamps a mouse DPI to the allowed range, as a whole number. */
+export function clampAimDpi(v: number): number {
+  return Math.round(Math.min(AIM_DPI.max, Math.max(AIM_DPI.min, v)));
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
@@ -60,6 +71,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   muted: false,
   lockCursor: true,
   mouseSpeed: null,
+  aimDpi: AIM_DPI.default,
 };
 
 export type KeyAction = keyof KeyBindings;
@@ -152,5 +164,7 @@ export function sanitizeSettings(raw: unknown): Settings {
       typeof r.mouseSpeed === 'number' && Number.isFinite(r.mouseSpeed)
         ? clampMouseSpeed(r.mouseSpeed)
         : null,
+    aimDpi:
+      typeof r.aimDpi === 'number' && Number.isFinite(r.aimDpi) ? clampAimDpi(r.aimDpi) : d.aimDpi,
   };
 }

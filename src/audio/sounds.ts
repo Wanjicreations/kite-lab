@@ -3,7 +3,18 @@
 // code also renders offline (for checking levels without speakers).
 
 export type SoundKind =
-  'fire' | 'hit' | 'kill' | 'cancel' | 'damage' | 'lunge' | 'spit' | 'block' | 'mark' | 'boom';
+  | 'fire'
+  | 'hit'
+  | 'kill'
+  | 'cancel'
+  | 'damage'
+  | 'lunge'
+  | 'spit'
+  | 'block'
+  | 'mark'
+  | 'boom'
+  | 'shot'
+  | 'pop';
 
 const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
 
@@ -123,6 +134,15 @@ export function playSound(ctx: BaseAudioContext, out: AudioNode, kind: SoundKind
     case 'boom': // muffled thud as a blast lands
       tone(ctx, out, t, 'sine', 110, 40, 0.22, 0.3);
       burst(ctx, out, t, 'lowpass', 400, 0.18, 0.22);
+      break;
+    case 'shot': // aim mode: short punchy blaster crack
+      burst(ctx, out, t, 'highpass', 1800, 0.06, 0.3);
+      tone(ctx, out, t, 'square', 420, 90, 0.08, 0.12);
+      tone(ctx, out, t, 'sine', 160, 50, 0.1, 0.35);
+      break;
+    case 'pop': // aim mode: bright glassy pop when a target breaks
+      tone(ctx, out, t, 'sine', 1320, 1760, 0.07, 0.22);
+      burst(ctx, out, t, 'bandpass', 5000, 0.05, 0.16);
       break;
   }
 }

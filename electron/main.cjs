@@ -210,6 +210,8 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.on('kite:mouse-speed', (_e, v) =>
       mouseSpeed?.setWanted(typeof v === 'number' ? v : null),
     );
+    // The user's own pointer-speed level, so the slider can start where their mouse is.
+    ipcMain.handle('kite:get-mouse-speed', () => mouseSpeed?.userLevel() ?? null);
 
     const updater = createUpdater((status) => win?.webContents.send('kite:update', status));
     ipcMain.handle('kite:get-update', () => updater.status);

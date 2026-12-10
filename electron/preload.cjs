@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('kiteDesktop', {
   quit: () => ipcRenderer.send('kite:quit'),
   setCursorLock: (on) => ipcRenderer.send('kite:cursor-lock', Boolean(on)),
   setMouseSpeed: (v) => ipcRenderer.send('kite:mouse-speed', typeof v === 'number' ? v : null),
+  getMouseSpeed: () => ipcRenderer.invoke('kite:get-mouse-speed'),
   getVersion: () => ipcRenderer.invoke('kite:get-version'),
   getUpdate: () => ipcRenderer.invoke('kite:get-update'),
   onUpdate: (cb) => {

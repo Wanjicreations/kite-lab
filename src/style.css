@@ -124,13 +124,18 @@ label {
   color: #c2ccd8;
 }
 
-select {
+select,
+input[type='number'] {
   background: #1d2633;
   color: #e6edf3;
   border: 1px solid #2f3d50;
   border-radius: 6px;
   padding: 4px 8px;
   font-size: 14px;
+}
+
+input[type='number'] {
+  width: 90px;
 }
 
 .stats {
@@ -367,6 +372,10 @@ output {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   gap: 24px;
   align-items: start;
+}
+
+.results-grid.single {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 @media (max-width: 900px) {

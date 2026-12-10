@@ -1,15 +1,18 @@
 // Settings overlay: difficulty, attack speed, enemy mix, attack-move on left-click, range circle, key
 // rebinding and sound. Every change applies and saves immediately.
 
+import { cmPer360 } from '../aim/config';
 import type { DifficultyKey } from '../config';
+import { desktop } from '../desktop';
 import {
   DEFAULT_SETTINGS,
-  MOUSE_SPEED,
   attackSpeedLabel,
   bindableKey,
+  clampAimDpi,
   clampAttackSpeed,
   clampMouseSpeed,
   keyLabel,
+  mouseSlider,
   rebindKey,
   type KeyAction,
   type Settings,
@@ -32,9 +35,10 @@ export class SettingsPanel {
   private readonly mute = byId('setMute', HTMLInputElement);
   /** In the Display section, which is shown only in the Windows app. */
   private readonly lockCursor = byId('setLockCursor', HTMLInputElement);
-  private readonly mouseOn = byId('setMouseOn', HTMLInputElement);
   private readonly mouse = byId('setMouse', HTMLInputElement);
   private readonly mouseOut = byId('setMouseOut', HTMLOutputElement);
+  private readonly mouseHint = byId('setMouseHint');
+  private readonly aimDpi = byId('setAimDpi', HTMLInputElement);
   private readonly hint = byId('bindHint');
   private readonly bindButtons: HTMLButtonElement[];
   /** Action waiting for a key press, if any. */
@@ -68,14 +72,19 @@ export class SettingsPanel {
     this.lockCursor.addEventListener('change', () =>
       update({ lockCursor: this.lockCursor.checked }),
     );
-    this.mouseOn.addEventListener('change', () =>
-      update({
-        mouseSpeed: this.mouseOn.checked ? clampMouseSpeed(Number(this.mouse.value)) : null,
-      }),
-    );
     this.mouse.addEventListener('input', () =>
       update({ mouseSpeed: clampMouseSpeed(Number(this.mouse.value)) }),
     );
+
+    // DPI: save while typing only when the value is usable; tidy it on blur.
+    this.aimDpi.addEventListener('input', () => {
+      const v = Number(this.aimDpi.value);
+      if (this.aimDpi.value !== '' && Number.isFinite(v) && v >= 100) {
+        this.set({ ...this.get(), aimDpi: clampAimDpi(v) });
+        this.refreshMouseHint();
+      }
+    });
+    this.aimDpi.addEventListener('change', () => this.refresh());
 
     for (const b of this.bindButtons) {
       b.addEventListener('click', () => this.listen(b.dataset.bind as KeyAction));
@@ -143,6 +152,19 @@ export class SettingsPanel {
     }
   }
 
+  private refreshMouseHint(): void {
+    const s = this.get();
+    const cm = cmPer360(mouseSlider(s), s.aimDpi).toFixed(1);
+    const cursor = desktop
+      ? 'Sets your cursor speed while the game is in front (your usual speed comes back ' +
+        'when you switch away or quit) and how fast you turn in Aim mode'
+      : 'In the browser the game can’t change your cursor speed, so this sets how fast you ' +
+        'turn in Aim mode';
+    this.mouseHint.textContent =
+      `0–100 in steps of 5; 50 is the default. ${cursor}: ${cm} cm of mouse travel per ` +
+      `full turn at ${s.aimDpi} DPI.`;
+  }
+
   private refresh(warning?: string): void {
     const s = this.get();
     this.diff.value = s.difficulty;
@@ -157,10 +179,11 @@ export class SettingsPanel {
     this.volOut.value = `${pct}%`;
     this.mute.checked = s.muted;
     this.lockCursor.checked = s.lockCursor;
-    this.mouseOn.checked = s.mouseSpeed !== null;
-    const speed = s.mouseSpeed ?? MOUSE_SPEED.default;
+    const speed = mouseSlider(s);
     this.mouse.value = String(speed);
-    this.mouseOut.value = s.mouseSpeed === null ? 'Windows' : String(speed);
+    this.mouseOut.value = String(speed);
+    if (document.activeElement !== this.aimDpi) this.aimDpi.value = String(s.aimDpi);
+    this.refreshMouseHint();
     for (const b of this.bindButtons) {
       const action = b.dataset.bind as KeyAction;
       const on = this.listening === action;
