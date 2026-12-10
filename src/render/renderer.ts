@@ -10,6 +10,7 @@ import { ArenaLayer } from './arena-layer';
 import type { FxSystem } from './fx';
 import { drawHud, type HudInfo } from './hud';
 import { STANDARD, type Palette } from './palette';
+import { drawCylinder, drawMinimap, drawShadow, drawStructure, drawTerrain } from './terrain';
 
 export interface RenderOptions extends HudInfo {
   showRange: boolean;
@@ -32,6 +33,22 @@ const DASH = [6, 8];
 const NO_DASH: number[] = [];
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
+/** Pillar height (world units) with the angled camera. */
+const PILLAR_H = 70;
+/** Heights things fly at, so they read as above the ground with the angled camera. */
+const SHOT_H = 22;
+const BOLT_H = 16;
+const CASTER_H = 14;
+
+/** Something standing on the ground, drawn back to front with the angled camera. */
+interface Standing {
+  y: number;
+  /** 0 pillar, 1 structure, 2 enemy, 3 player, 4 caster. */
+  kind: number;
+  i: number;
+}
+const byDepth = (a: Standing, b: Standing): number => a.y - b.y;
+
 export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
   private arena: ArenaLayer;
@@ -45,6 +62,10 @@ export class Renderer {
   private lastHitTick = STANDARD.lastHitTick;
   /** Last-hitting: damage of one shot, for the tick on minion health bars (0 = no tick). */
   private oneShot = 0;
+  private readonly standingPool: Standing[] = [];
+  private readonly standing: Standing[] = [];
+  /** Sets the transform for an effect drawn over units at (x, y). */
+  private readonly placeFx = (x: number, y: number): void => this.view.upright(this.ctx, x, y);
 
   /** Colours for the world, HUD and effects (see the colour-blind setting). */
   get palette(): Palette {
@@ -69,6 +90,7 @@ export class Renderer {
     if (!ctx) throw new Error('Canvas 2D is not supported');
     this.ctx = ctx;
     this.arena = new ArenaLayer(map);
+    view.setWorld(map.world.w, map.world.h, map.terrain !== undefined);
   }
 
   /** Switches to another map (rebuilds the cached floor layer). */
@@ -76,6 +98,14 @@ export class Renderer {
     if (map === this.map) return;
     this.map = map;
     this.arena = new ArenaLayer(map);
+    this.view.setWorld(map.world.w, map.world.h, map.terrain !== undefined);
+    this.centreOnArea();
+  }
+
+  /** Points the camera at the middle of the playable area (menus, run start). */
+  centreOnArea(): void {
+    const b = this.map.bounds;
+    this.view.lookAt(b.x + b.w / 2, b.y + b.h / 2);
   }
 
   /** The canvas 2D context, for overlays drawn after the world (e.g. the F3 panel). */
@@ -85,11 +115,17 @@ export class Renderer {
 
   draw(s: SimState | null, alpha: number, fx: FxSystem, opts: RenderOptions): void {
     const { ctx, view, map } = this;
-    this.arena.draw(ctx, view, this.canvas.width, this.canvas.height);
-    if (!s) return;
-    ctx.setTransform(view.scale, 0, 0, view.scale, view.ox, view.oy);
+    const p = s?.player;
+    if (p) view.lookAt(lerp(p.prevX, p.x, alpha), lerp(p.prevY, p.y, alpha));
+    if (map.terrain) drawTerrain(ctx, view, map);
+    else this.arena.draw(ctx, view, this.canvas.width, this.canvas.height);
+    if (!s || !p) {
+      this.drawStanding(null, 0, null);
+      drawMinimap(ctx, view, map, null);
+      return;
+    }
+    view.ground(ctx);
 
-    const p = s.player;
     const px = lerp(p.prevX, p.x, alpha);
     const py = lerp(p.prevY, p.y, alpha);
 
@@ -124,20 +160,103 @@ export class Renderer {
       if (e.mode === 'windup') this.drawTelegraph(e, alpha);
       else if (e.mode === 'swing') this.drawSwing(e, alpha, swingTicks);
     }
-    // The marked unit in target focus goes on top of the stack (it also wins clicks).
-    let mark: Enemy | null = null;
-    for (let i = 0; i < enemies.length; i++) {
-      const e = enemies[i];
-      if (e.kind === 'priority') mark = e;
-      else this.drawEnemy(e, alpha, e === p.target, e === opts.hover);
+    if (view.angled) {
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
+        drawShadow(ctx, view, lerp(e.prevX, e.x, alpha), lerp(e.prevY, e.y, alpha), e.radius);
+      }
+      drawShadow(ctx, view, px, py, PLAYER.radius);
     }
-    if (mark) this.drawEnemy(mark, alpha, mark === p.target, mark === opts.hover);
+    this.drawStanding(s, alpha, opts);
     this.drawProjectiles(s, alpha);
     this.drawBolts(s, alpha);
-    if (s.mode === 'dodge') this.drawCasters(s);
-    this.drawPlayer(s, alpha, attacks);
-    fx.drawOver(ctx);
+    fx.drawOver(ctx, this.placeFx);
     drawHud(ctx, s, map, opts, pal);
+    drawMinimap(ctx, view, map, {
+      playerX: px,
+      playerY: py,
+      enemies: s.enemies,
+    });
+  }
+
+  /**
+   * Everything standing on the ground, back to front: pillars, structures, enemies,
+   * casters and the player. The marked unit in target focus goes on top of the stack
+   * (it also wins clicks).
+   */
+  private drawStanding(s: SimState | null, alpha: number, opts: RenderOptions | null): void {
+    const { view, map } = this;
+    const list = this.standing;
+    list.length = 0;
+    let n = 0;
+    const add = (y: number, kind: number, i: number): void => {
+      let it = this.standingPool[n];
+      if (!it) {
+        it = { y: 0, kind: 0, i: 0 };
+        this.standingPool[n] = it;
+      }
+      n++;
+      it.y = y;
+      it.kind = kind;
+      it.i = i;
+      list.push(it);
+    };
+    // Classic maps draw flat pillars into their cached floor; standing ones only when angled.
+    const pillars = map.terrain !== undefined || view.angled;
+    if (pillars) for (let i = 0; i < map.pillars.length; i++) add(map.pillars[i].y, 0, i);
+    const t = map.terrain;
+    if (t) {
+      const margin = 400;
+      const x0 = -view.ox / view.scale - margin;
+      const x1 = (this.canvas.width - view.ox) / view.scale + margin;
+      const y0 = -view.oy / (view.scale * view.k) - margin;
+      const y1 = (this.canvas.height - view.oy) / (view.scale * view.k) + margin * 2;
+      for (let i = 0; i < t.structures.length; i++) {
+        const st = t.structures[i];
+        if (st.x > x0 && st.x < x1 && st.y > y0 && st.y < y1) add(st.y, 1, i);
+      }
+    }
+    let mark: Enemy | null = null;
+    if (s) {
+      for (let i = 0; i < s.enemies.length; i++) {
+        const e = s.enemies[i];
+        if (e.kind === 'priority') mark = e;
+        else add(lerp(e.prevY, e.y, alpha), 2, i);
+      }
+      add(lerp(s.player.prevY, s.player.y, alpha), 3, 0);
+      if (s.mode === 'dodge') for (let i = 0; i < s.casters.length; i++) add(s.casters[i].y, 4, i);
+    }
+    if (view.angled) list.sort(byDepth);
+
+    const target = s?.player.target ?? null;
+    const hover = opts?.hover ?? null;
+    for (let j = 0; j < list.length; j++) {
+      const it = list[j];
+      if (it.kind === 0) {
+        const pl = map.pillars[it.i];
+        if (view.angled && t) drawShadow(this.ctx, view, pl.x, pl.y, pl.r);
+        drawCylinder(
+          this.ctx,
+          view,
+          pl.x,
+          pl.y,
+          pl.r,
+          PILLAR_H,
+          map.colors.pillar,
+          map.colors.pillarEdge,
+        );
+      } else if (it.kind === 1 && t) {
+        drawStructure(this.ctx, view, t.structures[it.i], t);
+      } else if (it.kind === 2 && s) {
+        const e = s.enemies[it.i];
+        this.drawEnemy(e, alpha, e === target, e === hover);
+      } else if (it.kind === 3 && s) {
+        this.drawPlayer(s, alpha, MODES[s.mode].attacks);
+      } else if (it.kind === 4 && s) {
+        this.drawCaster(s.casters[it.i]);
+      }
+    }
+    if (mark) this.drawEnemy(mark, alpha, mark === target, mark === hover);
   }
 
   private drawEnemy(e: Enemy, alpha: number, targeted: boolean, hovered: boolean): void {
@@ -146,6 +265,7 @@ export class Renderer {
     const x = lerp(e.prevX, e.x, alpha);
     const y = lerp(e.prevY, e.y, alpha);
     const pop = Math.min(1, e.age / 0.25);
+    this.view.upright(ctx, x, y, e.radius);
 
     ctx.globalAlpha = pop;
     ctx.fillStyle = e.flash > 0 ? '#ffffff' : (this.enemyColors[e.kind] ?? '#d9534f');
@@ -384,6 +504,7 @@ export class Renderer {
 
     const b = this.map.bounds;
     ctx.save();
+    this.view.ground(ctx);
     ctx.beginPath();
     ctx.rect(b.x, b.y, b.w, b.h);
     ctx.clip();
@@ -420,14 +541,13 @@ export class Renderer {
     ctx.restore();
   }
 
-  /** Skillshot dodge: the casters on the arena edge (diamonds; lit while winding up). */
-  private drawCasters(s: SimState): void {
+  /** Skillshot dodge: a caster on the arena edge (diamond; lit while winding up). */
+  private drawCaster(c: SimState['casters'][number]): void {
     const ctx = this.ctx;
-    const casters = s.casters;
+    this.view.upright(ctx, c.x, c.y, CASTER_H);
     ctx.lineWidth = 2;
     ctx.strokeStyle = 'rgba(0,0,0,0.55)';
-    for (let i = 0; i < casters.length; i++) {
-      const c = casters[i];
+    {
       const r = c.windupTicks > 0 ? 13 : 10;
       ctx.fillStyle = c.windupTicks > 0 ? this.pal.casterActive : this.pal.caster;
       ctx.beginPath();
@@ -449,6 +569,7 @@ export class Renderer {
       const r = b.r;
       const x = lerp(b.prevX, b.x, alpha);
       const y = lerp(b.prevY, b.y, alpha);
+      this.view.upright(ctx, x, y, BOLT_H);
       // Short trail behind the bolt shows which way it is flying.
       ctx.strokeStyle = this.palette.boltTrail;
       ctx.lineWidth = r * 1.4;
@@ -472,8 +593,11 @@ export class Renderer {
     const list = s.projectiles;
     for (let i = 0; i < list.length; i++) {
       const pr = list[i];
+      const x = lerp(pr.prevX, pr.x, alpha);
+      const y = lerp(pr.prevY, pr.y, alpha);
+      this.view.upright(ctx, x, y, SHOT_H);
       ctx.beginPath();
-      ctx.arc(lerp(pr.prevX, pr.x, alpha), lerp(pr.prevY, pr.y, alpha), 5, 0, TAU);
+      ctx.arc(x, y, 5, 0, TAU);
       ctx.fill();
     }
   }
@@ -485,6 +609,7 @@ export class Renderer {
     const x = lerp(p.prevX, p.x, alpha);
     const y = lerp(p.prevY, p.y, alpha);
     const R = PLAYER.radius;
+    this.view.upright(ctx, x, y, R);
 
     const pal = this.palette;
     ctx.fillStyle = p.hurt > 0 ? pal.playerHurt : pal.player;

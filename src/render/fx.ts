@@ -172,13 +172,17 @@ export class FxSystem {
     ctx.globalAlpha = 1;
   }
 
-  /** Text and target pops, drawn over units. */
-  drawOver(ctx: CanvasRenderingContext2D): void {
+  /**
+   * Text and target pops, drawn over units. `place` sets the transform for an effect at
+   * (x, y), so text stands upright (not squashed onto the ground) with an angled camera.
+   */
+  drawOver(ctx: CanvasRenderingContext2D, place: (x: number, y: number) => void): void {
     ctx.textAlign = 'center';
     for (let i = 0; i < this.pool.length; i++) {
       const f = this.pool[i];
       if (!f.active) continue;
       const k = f.t / FX_LIFETIME;
+      place(f.x, f.y);
       switch (f.kind) {
         case 'dmg':
           ctx.globalAlpha = 1 - k;

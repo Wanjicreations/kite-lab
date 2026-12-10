@@ -17,12 +17,18 @@ export class ArenaLayer {
   private builtW = 0;
   private builtH = 0;
   private builtScale = 0;
+  private builtK = 0;
 
   constructor(private readonly map: MapDef) {}
 
   /** Draws the cached layer, rebuilding it first if the viewport changed. */
   draw(ctx: CanvasRenderingContext2D, view: Viewport, w: number, h: number): void {
-    if (w !== this.builtW || h !== this.builtH || view.scale !== this.builtScale) {
+    if (
+      w !== this.builtW ||
+      h !== this.builtH ||
+      view.scale !== this.builtScale ||
+      view.k !== this.builtK
+    ) {
       this.build(view, w, h);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -33,6 +39,7 @@ export class ArenaLayer {
     this.builtW = this.canvas.width = w;
     this.builtH = this.canvas.height = h;
     this.builtScale = view.scale;
+    this.builtK = view.k;
     const ctx = this.canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
@@ -43,7 +50,7 @@ export class ArenaLayer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = c.backdrop;
     ctx.fillRect(0, 0, w, h);
-    ctx.setTransform(view.scale, 0, 0, view.scale, view.ox, view.oy);
+    view.ground(ctx);
 
     // Outside the walls.
     ctx.fillStyle = c.outside;
@@ -133,7 +140,9 @@ export class ArenaLayer {
       ctx.fill();
     }
 
-    // Pillars: same footprint as the collision circle, lit from the top left.
+    // Pillars: same footprint as the collision circle, lit from the top left. With the
+    // angled camera they are drawn standing, with the units, instead.
+    if (view.angled) return;
     for (const pl of map.pillars) {
       const g = ctx.createRadialGradient(
         pl.x - pl.r * 0.35,

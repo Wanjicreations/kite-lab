@@ -72,7 +72,12 @@ export function drawHud(
   info: HudInfo,
   pal: Palette,
 ): void {
-  const ax = map.bounds.x;
+  // Screen space, scaled like the classic 1600×900 view so sizes stay familiar.
+  const cw = ctx.canvas.width;
+  const ui = Math.min(cw / 1600, ctx.canvas.height / 900);
+  ctx.setTransform(ui, 0, 0, ui, 0, 0);
+  const ax = 20;
+  const right = cw / ui - 20;
   const p = s.player;
   const left = Math.max(0, RUN.duration - s.time);
 
@@ -105,8 +110,15 @@ export function drawHud(
     ctx.font = FONT_ARMED;
     ctx.fillText(
       info.leftClickAttackMove ? 'Left-click attack-move ON' : 'ATTACK-MOVE ARMED',
-      ax + map.bounds.w,
+      right,
       37,
     );
+  }
+
+  if (map.area) {
+    ctx.textAlign = 'left';
+    ctx.font = FONT_SMALL;
+    ctx.fillStyle = 'rgba(230,237,243,0.7)';
+    ctx.fillText(`${map.name} · ${map.area}`, ax + 12, 66);
   }
 }

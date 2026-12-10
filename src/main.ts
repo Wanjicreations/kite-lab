@@ -20,7 +20,7 @@ import { startLoop } from './core/loop';
 import { Input, type InputOptions } from './core/input';
 import { randomSeed } from './core/rng';
 import { Viewport } from './core/viewport';
-import { mapById } from './maps';
+import { mapFor } from './maps';
 import { DebugOverlay } from './render/debug';
 import { FxSystem } from './render/fx';
 import { COLORBLIND, STANDARD } from './render/palette';
@@ -48,10 +48,15 @@ import { createRunLog, recordEvents, recordPath } from './review';
 import { clampMouseSpeed, mouseSlider, type Settings } from './settings';
 
 let settings: Settings = loadSettings();
-let map = mapById(settings.map);
+/** The map for the chosen map and mode (Aim has none: the menu shows the kiting area). */
+const chosenMap = (): ReturnType<typeof mapFor> =>
+  mapFor(settings.map, settings.mode === 'aim' ? 'kite' : settings.mode);
+let map = chosenMap();
 const canvas = byId('game', HTMLCanvasElement);
 const view = new Viewport(canvas, map.world.w, map.world.h);
+view.setTilt(settings.camera);
 const renderer = new Renderer(canvas, view, map);
+renderer.centreOnArea();
 const fx = new FxSystem();
 const debug = new DebugOverlay();
 const audio = new SoundPlayer();
@@ -136,10 +141,12 @@ function applySettings(next: Settings): void {
   audio.setVolume(settings.volume, settings.muted);
   applyPalette();
   desktop?.setMouseSpeed(settings.mouseSpeed);
+  view.setTilt(settings.camera);
   if (!state) {
     // The menu draws the chosen map behind it.
-    map = mapById(settings.map);
+    map = chosenMap();
     renderer.setMap(map);
+    renderer.centreOnArea();
   }
   menu.update(settings);
 }
@@ -197,8 +204,9 @@ function startGame(): void {
   }
   aim = null;
   showRange = settings.showRange;
-  map = mapById(settings.map);
+  map = mapFor(settings.map, settings.mode);
   renderer.setMap(map);
+  renderer.centreOnArea();
   state = createState({
     seed: randomSeed(),
     mode: settings.mode,
@@ -384,13 +392,15 @@ const loop = startLoop(DT, {
     const active = isActive();
     const hover =
       s && active && input.cursorInside
-        ? enemyAt(s, input.cursor.x, input.cursor.y, CLICK.targetTolerance)
+        ? enemyAt(s, input.cursor.x, input.cursor.y, CLICK.targetTolerance, view.bodyLift)
         : null;
     renderOpts.showRange = showRange;
     renderOpts.hover = hover;
     renderOpts.armed = input.armed;
     renderOpts.leftClickAttackMove = inputOptions.leftClickAttackMove;
     renderer.draw(s, alpha, fx, renderOpts);
+    // The camera may have moved under a still mouse.
+    input.refreshCursor();
 
     debug.sample(frameDt, ticksThisFrame);
     ticksThisFrame = 0;
