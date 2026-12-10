@@ -56,6 +56,12 @@ In the app:
   fullscreen, the game area in a window), so a fast flick can't land a click on another
   screen. It's released whenever you pause, finish a run, open a menu or switch away
   (Alt+Tab, the Windows key). Turn it off under **Settings → Display**.
+- **Mouse sensitivity** (Settings → Display, off by default): 0–100 in steps of 5. Each
+  step of 5 is one of Windows' 20 pointer-speed levels, and 50 is the Windows default
+  (level 10). It applies only while the game is focused. Your own Windows speed comes
+  back when you switch away, minimise or quit, and is never overwritten in your Windows
+  profile. If the app is killed before it can restore your speed, the next launch
+  restores it.
 - **Quit** on the main menu closes the app.
 - Settings, best scores and run history are saved in `%APPDATA%\kite-lab`.
 
@@ -67,10 +73,11 @@ Notes:
   `npm run dist:win` fails with `could not open file ... .nsh`, move the project to a
   shorter folder path.
 - The cursor lock uses the Windows `ClipCursor` function through
-  [koffi](https://koffi.dev/), the app's only runtime dependency. It's loaded only by the
-  desktop shell (`electron/cursor-clip.cjs`), never by the game page.
+  [koffi](https://koffi.dev/), and mouse sensitivity uses `SystemParametersInfo`
+  (`electron/mouse-speed.cjs`). koffi is loaded only by the desktop shell, never by the
+  game page.
 - The page talks to the desktop shell only through `electron/preload.cjs` (fullscreen,
-  cursor lock and quit). It has no Node access and is served from a private `app://` origin with
+  cursor lock, mouse sensitivity, updates and quit). It has no Node access and is served from a private `app://` origin with
   a strict Content Security Policy.
 
 ## Controls

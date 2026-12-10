@@ -175,6 +175,18 @@
               Stops a fast flick from landing on another monitor. Released when you pause, finish or
               switch away.
             </p>
+            <label
+              ><input type="checkbox" id="setMouseOn" /> Set mouse sensitivity in the game</label
+            >
+            <label
+              >Mouse sensitivity <input type="range" id="setMouse" min="0" max="100" step="5" />
+              <output id="setMouseOut">50</output></label
+            >
+            <p class="hint">
+              0–100 in steps of 5. 50 is the Windows default; each step of 5 is one of Windows' 20
+              pointer-speed levels. Applies only while the game is focused: your own speed comes
+              back when you switch away or quit.
+            </p>
           </div>
         </div>
         <div class="row">

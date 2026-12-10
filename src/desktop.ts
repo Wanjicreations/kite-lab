@@ -17,6 +17,9 @@ export interface DesktopBridge {
   quit(): void;
   /** Confine the cursor to the window (applied only while it is focused). */
   setCursorLock(on: boolean): void;
+  /** Windows pointer speed while the window is focused: 0..100 (step 5), or null for
+   *  the user's own setting. */
+  setMouseSpeed(value: number | null): void;
   getVersion(): Promise<string>;
   getUpdate(): Promise<UpdateStatus>;
   onUpdate(cb: (status: UpdateStatus) => void): void;
