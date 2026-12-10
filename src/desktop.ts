@@ -20,6 +20,8 @@ export interface DesktopBridge {
   /** Windows pointer speed while the window is focused: 0..100 (step 5), or null for
    *  the user's own setting. */
   setMouseSpeed(value: number | null): void;
+  /** The user's own Windows pointer-speed level (1..20), or null if unknown. */
+  getMouseSpeed(): Promise<number | null>;
   getVersion(): Promise<string>;
   getUpdate(): Promise<UpdateStatus>;
   onUpdate(cb: (status: UpdateStatus) => void): void;

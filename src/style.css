@@ -124,13 +124,18 @@ label {
   color: #c2ccd8;
 }
 
-select {
+select,
+input[type='number'] {
   background: #1d2633;
   color: #e6edf3;
   border: 1px solid #2f3d50;
   border-radius: 6px;
   padding: 4px 8px;
   font-size: 14px;
+}
+
+input[type='number'] {
+  width: 90px;
 }
 
 .stats {

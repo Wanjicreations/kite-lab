@@ -127,6 +127,11 @@ function createMouseSpeed(win, userData) {
       apply();
     },
     release: restore,
+    /** The user's own Windows level (1..20), even while ours is applied, or null. */
+    userLevel() {
+      if (original !== null) return original;
+      return api ? api.get() : null;
+    },
   };
 }
 

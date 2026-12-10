@@ -4,6 +4,7 @@
 // and can be drawn in any order.
 
 import { AIM } from './config';
+import { drawGun } from './gun';
 import { EYE, type AimEvent, type AimState, type Vec3 } from './sim';
 
 const NEAR = 0.05;
@@ -264,7 +265,7 @@ export class AimRenderer {
     this.drawDecals(ctx, cam);
     this.drawTargets(ctx, cam, s);
     this.drawHits(ctx, cam);
-    this.drawGun(ctx, w, h, ui);
+    this.drawGun(ctx, w, h);
     this.drawCrosshair(ctx, w / 2, h / 2, ui);
     this.drawHud(ctx, s, w, ui);
     if (view.waiting) this.drawPrompt(ctx, w, h, ui);
@@ -377,75 +378,8 @@ export class AimRenderer {
     ctx.globalAlpha = 1;
   }
 
-  /** An original, simple blaster held low on the right, kicked back by recoil. */
-  private drawGun(ctx: CanvasRenderingContext2D, w: number, h: number, ui: number): void {
-    const s = ui;
-    const kick = this.recoil;
-    ctx.save();
-    ctx.translate(w * 0.5 + 330 * s + kick * 18 * s, h + kick * 22 * s);
-    ctx.rotate(-0.08 - kick * 0.06);
-    ctx.scale(s, s);
-
-    // Grip.
-    ctx.fillStyle = '#1b1f27';
-    ctx.beginPath();
-    ctx.moveTo(10, -120);
-    ctx.lineTo(70, -120);
-    ctx.lineTo(95, 0);
-    ctx.lineTo(25, 0);
-    ctx.closePath();
-    ctx.fill();
-
-    // Body.
-    const body = ctx.createLinearGradient(0, -230, 0, -110);
-    body.addColorStop(0, '#596374');
-    body.addColorStop(1, '#2c333f');
-    ctx.fillStyle = body;
-    ctx.beginPath();
-    ctx.moveTo(-150, -215);
-    ctx.lineTo(60, -232);
-    ctx.lineTo(120, -190);
-    ctx.lineTo(110, -120);
-    ctx.lineTo(-40, -112);
-    ctx.lineTo(-150, -160);
-    ctx.closePath();
-    ctx.fill();
-
-    // Barrel.
-    ctx.fillStyle = '#3a424f';
-    ctx.beginPath();
-    ctx.moveTo(-230, -206);
-    ctx.lineTo(-150, -212);
-    ctx.lineTo(-150, -176);
-    ctx.lineTo(-230, -180);
-    ctx.closePath();
-    ctx.fill();
-
-    // Accent strip and glowing cell.
-    ctx.fillStyle = '#c89b3c';
-    ctx.beginPath();
-    ctx.moveTo(-140, -200);
-    ctx.lineTo(50, -214);
-    ctx.lineTo(54, -206);
-    ctx.lineTo(-140, -192);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#4fd8ef';
-    ctx.fillRect(-10, -168, 60, 14);
-
-    // Muzzle flash.
-    if (this.flash > 0) {
-      const a = this.flash / FLASH_LIFE;
-      const g = ctx.createRadialGradient(-240, -193, 2, -240, -193, 60);
-      g.addColorStop(0, `rgba(255,250,220,${a})`);
-      g.addColorStop(0.4, `rgba(255,200,90,${a * 0.8})`);
-      g.addColorStop(1, 'rgba(255,160,60,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(-240, -193, 60, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
+  private drawGun(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+    drawGun(ctx, w, h, { kick: this.recoil, flash: this.flash / FLASH_LIFE });
   }
 
   private drawCrosshair(ctx: CanvasRenderingContext2D, x: number, y: number, ui: number): void {

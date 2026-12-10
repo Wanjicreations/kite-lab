@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIM, cmPer360 } from '../src/aim/config';
+import { AIM, cmPer360, turnMultiplier } from '../src/aim/config';
 import { aimRecord, aimTip } from '../src/aim/report';
 import {
   EYE,
@@ -189,9 +189,20 @@ describe('aim results', () => {
     expect(r.focus).toBe(88);
   });
 
-  it('shows sensitivity as cm per 360°', () => {
-    // 360 / 0.022 = 16364 counts; at 800 DPI that is 20.45 in = 51.95 cm.
-    expect(cmPer360(1, 800)).toBeCloseTo(51.95, 1);
-    expect(cmPer360(2, 800)).toBeCloseTo(25.97, 1);
+  it('scales turning like the cursor: one pointer-speed level per step of 5', () => {
+    expect([0, 5, 25, 45, 50, 55, 70, 100].map(turnMultiplier)).toEqual([
+      0.03125, 0.03125, 0.375, 0.875, 1, 1.25, 2, 3.5,
+    ]);
+    // Never slower as the slider goes up.
+    for (let v = 5; v <= 100; v += 5) {
+      expect(turnMultiplier(v)).toBeGreaterThanOrEqual(turnMultiplier(v - 5));
+    }
+  });
+
+  it('shows the slider as cm per 360°', () => {
+    // At 50: 360 / 0.022 = 16364 counts; at 800 DPI that is 20.45 in = 51.95 cm.
+    expect(cmPer360(50, 800)).toBeCloseTo(51.95, 1);
+    expect(cmPer360(100, 800)).toBeCloseTo(51.95 / 3.5, 1);
+    expect(cmPer360(50, 1600)).toBeCloseTo(25.97, 1);
   });
 });

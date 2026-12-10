@@ -56,12 +56,14 @@ In the app:
   fullscreen, the game area in a window), so a fast flick can't land a click on another
   screen. It's released whenever you pause, finish a run, open a menu or switch away
   (Alt+Tab, the Windows key). Turn it off under **Settings → Display**.
-- **Mouse sensitivity** (Settings → Display, off by default): 0–100 in steps of 5. Each
-  step of 5 is one of Windows' 20 pointer-speed levels, and 50 is the Windows default
-  (level 10). It applies only while the game is focused. Your own Windows speed comes
-  back when you switch away, minimise or quit, and is never overwritten in your Windows
-  profile. If the app is killed before it can restore your speed, the next launch
-  restores it.
+- **Mouse sensitivity** (Settings → Mouse): one slider, 0–100 in steps of 5, like the
+  in-game slider in MOBA games. On first launch it starts at your own pointer speed, so
+  nothing changes until you move it. Each step of 5 is one of Windows' 20 pointer-speed
+  levels, and 50 is the Windows default (level 10). It applies only while the game is
+  focused. Your own Windows speed comes back when you switch away, minimise or quit, and
+  is never overwritten in your Windows profile. If the app is killed before it can
+  restore your speed, the next launch restores it. The same slider sets the turn speed
+  in Aim mode.
 - **Quit** on the main menu closes the app.
 - Settings, best scores and run history are saved in `%APPDATA%\kite-lab`.
 
@@ -209,9 +211,13 @@ original kiting mode).
   centre to edge). The mouse is captured with pointer lock while you play, using raw
   input where the browser supports it so Windows' pointer speed and acceleration don't
   change your aim. Esc pauses and frees the mouse; click Resume to pick it back up.
-  **Sensitivity** (Settings → Aim mode) uses 0.022° of turn per mouse count at 1, the
-  scale many shooters use, so you can type in the number from your game; enter your
-  mouse DPI to see it as cm per 360°. The view is a fixed 103° horizontal field of view.
+  You hold a pistol (a small flat-shaded 3D model with a gloved hand) whose slide
+  cycles and muzzle rises when you fire. **Turn speed** comes from the mouse
+  sensitivity slider (Settings → Mouse, 0–100 in steps of 5): at 50 each mouse count
+  turns you 0.022°, and every step of 5 scales that by the matching Windows
+  pointer-speed multiplier (100 is 3.5×), so turning speeds up just like the cursor.
+  Enter your mouse DPI to see it as cm per 360°. The view is a fixed 103° horizontal
+  field of view.
   Results: accuracy, targets hit, targets per second, average time between hits, misses
   and best streak. Map choice doesn't apply.
 
@@ -264,7 +270,7 @@ src/
   modes.ts         the training modes: names, menu text, how runs are filed
   report.ts        per-mode results tiles, headline stat and coaching tip
   aim/             first-person aim mode: pure rules (sim.ts), results, pointer lock, and a
-                   Canvas 2D perspective renderer (room, spheres, blaster, crosshair)
+                   Canvas 2D perspective renderer (room, spheres, pistol, crosshair)
   core/            fixed-timestep loop, input -> commands, seeded RNG, viewport
   sim/             pure game logic: state, commands, player, enemies, projectiles, bolts,
                    stats, and one file per extra mode (skirmish, lasthit, dodge, focus)

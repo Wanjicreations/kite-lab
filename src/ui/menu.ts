@@ -2,7 +2,13 @@ import { cmPer360 } from '../aim/config';
 import type { DifficultyKey } from '../config';
 import { MAPS } from '../maps';
 import { MODES, MODE_LIST, type ModeKey } from '../modes';
-import { attackSpeedLabel, keyLabel, type KeyAction, type Settings } from '../settings';
+import {
+  attackSpeedLabel,
+  keyLabel,
+  mouseSlider,
+  type KeyAction,
+  type Settings,
+} from '../settings';
 import { byId, setVisible } from './dom';
 
 export interface MenuChoice {
@@ -66,10 +72,9 @@ export class Menu {
     }
     const sound = s.muted ? 'muted' : `${Math.round(s.volume * 100)}%`;
     if (aim) {
-      const cm = cmPer360(s.aimSensitivity, s.aimDpi).toFixed(1);
-      this.summary.textContent =
-        `Aim sensitivity ${s.aimSensitivity} (${cm} cm per 360° at ${s.aimDpi} DPI) · ` +
-        `sound ${sound}`;
+      const sens = mouseSlider(s);
+      const cm = cmPer360(sens, s.aimDpi).toFixed(1);
+      this.summary.textContent = `Mouse sensitivity ${sens} (${cm} cm per 360° at ${s.aimDpi} DPI) · sound ${sound}`;
       return;
     }
     this.summary.textContent =

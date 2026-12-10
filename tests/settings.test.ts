@@ -4,8 +4,8 @@ import {
   DEFAULT_SETTINGS,
   bindableKey,
   clampAimDpi,
-  clampAimSensitivity,
   clampAttackSpeed,
+  mouseSlider,
   rebindKey,
   sanitizeSettings,
 } from '../src/settings';
@@ -66,7 +66,6 @@ describe('loading settings', () => {
       muted: true,
       lockCursor: false,
       mouseSpeed: 35,
-      aimSensitivity: 0.8,
       aimDpi: 1600,
       showRange: false,
       leftClickAttackMove: true,
@@ -83,7 +82,6 @@ describe('loading settings', () => {
       muted: true,
       lockCursor: false,
       mouseSpeed: 35,
-      aimSensitivity: 0.8,
       aimDpi: 1600,
       showRange: false,
       leftClickAttackMove: true,
@@ -91,11 +89,7 @@ describe('loading settings', () => {
     });
   });
 
-  it('clamps aim sensitivity and DPI, and falls back to the defaults', () => {
-    expect(sanitizeSettings({ aimSensitivity: 0 }).aimSensitivity).toBe(0.01);
-    expect(sanitizeSettings({ aimSensitivity: 99 }).aimSensitivity).toBe(20);
-    expect(sanitizeSettings({ aimSensitivity: 'fast' }).aimSensitivity).toBe(1);
-    expect(clampAimSensitivity(1.23456)).toBe(1.235);
+  it('clamps mouse DPI and falls back to the default', () => {
     expect(sanitizeSettings({ aimDpi: 5 }).aimDpi).toBe(100);
     expect(sanitizeSettings({}).aimDpi).toBe(800);
     expect(clampAimDpi(1600.4)).toBe(1600);
@@ -122,9 +116,11 @@ describe('loading settings', () => {
 });
 
 describe('mouse sensitivity', () => {
-  it('defaults to your Windows speed (null)', () => {
+  it('starts unset (null) and reads as 50 until chosen', () => {
     expect(DEFAULT_SETTINGS.mouseSpeed).toBeNull();
     expect(sanitizeSettings({}).mouseSpeed).toBeNull();
+    expect(mouseSlider(DEFAULT_SETTINGS)).toBe(50);
+    expect(mouseSlider({ ...DEFAULT_SETTINGS, mouseSpeed: 35 })).toBe(35);
   });
 
   it('keeps 0..100 in steps of 5, rounding and clamping anything else', () => {

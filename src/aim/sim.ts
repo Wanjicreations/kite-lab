@@ -157,11 +157,12 @@ export function aimTick(s: AimState, dt: number): void {
 }
 
 /**
- * Turns the view by a mouse movement in counts. `sensitivity` multiplies the
- * AIM.yawPerCount degrees per count; moving the mouse down (positive dy) looks down.
+ * Turns the view by a mouse movement in counts. `multiplier` (from turnMultiplier)
+ * scales the AIM.yawPerCount degrees per count; moving the mouse down (positive dy)
+ * looks down.
  */
-export function aimLook(s: AimState, dx: number, dy: number, sensitivity: number): void {
-  const k = AIM.yawPerCount * sensitivity * DEG;
+export function aimLook(s: AimState, dx: number, dy: number, multiplier: number): void {
+  const k = AIM.yawPerCount * multiplier * DEG;
   s.yaw += dx * k;
   // Keep yaw in (-PI, PI] so it never grows without bound.
   if (s.yaw > Math.PI) s.yaw -= 2 * Math.PI;

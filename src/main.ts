@@ -1,6 +1,7 @@
 // Boot: wires the fixed-step loop, input, simulation, renderer and DOM overlays.
 
 import './style.css';
+import { turnMultiplier } from './aim/config';
 import { aimRecord } from './aim/report';
 import { AimPointer } from './aim/pointer';
 import { AimRenderer } from './aim/render';
@@ -44,7 +45,7 @@ import { addRun, makeRecord } from './history';
 import { focusOf } from './report';
 import { historyKey } from './modes';
 import { createRunLog, recordEvents, recordPath } from './review';
-import type { Settings } from './settings';
+import { clampMouseSpeed, mouseSlider, type Settings } from './settings';
 
 let settings: Settings = loadSettings();
 let map = mapById(settings.map);
@@ -80,7 +81,7 @@ const isActive = (): boolean =>
 
 const aimPointer = new AimPointer(canvas, {
   onLook: (dx, dy) => {
-    if (aim && isActive()) aimLook(aim, dx, dy, settings.aimSensitivity);
+    if (aim && isActive()) aimLook(aim, dx, dy, turnMultiplier(mouseSlider(settings)));
   },
   onShoot: () => {
     if (aim && isActive()) aimShoot(aim);
@@ -178,6 +179,15 @@ const pauseHint = byId('pauseHint');
 if (desktop) {
   setupDesktopUi(desktop);
   desktop.setMouseSpeed(settings.mouseSpeed);
+  // First launch with the slider: start it at the player's own pointer speed, so nothing
+  // changes until they move it.
+  if (settings.mouseSpeed === null) {
+    void desktop.getMouseSpeed().then((level) => {
+      if (settings.mouseSpeed === null && typeof level === 'number' && level >= 1) {
+        applySettings({ ...settings, mouseSpeed: clampMouseSpeed(level * 5) });
+      }
+    });
+  }
 }
 
 function startGame(): void {

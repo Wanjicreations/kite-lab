@@ -81,7 +81,7 @@ export const MODES: Readonly<Record<ModeKey, ModeDef>> = {
     blurb:
       'A first-person aim drill. Three spheres sit on the far wall: turn with the mouse and ' +
       'left-click to shoot them. Each hit is +100 and brings a new one; each miss is -50. ' +
-      'Set your sensitivity in Settings. Esc pauses.',
+      'Set your mouse sensitivity in Settings. Esc pauses.',
     hasHp: false,
     attacks: false,
     focusLabel: 'Accuracy',

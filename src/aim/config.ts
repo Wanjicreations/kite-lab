@@ -22,7 +22,7 @@ export const AIM = {
   missPenalty: 50,
   /** Horizontal field of view (degrees). */
   fov: 103,
-  /** Degrees of turn per mouse count at sensitivity 1 (a common shooter scale). */
+  /** Degrees of turn per mouse count at mouse sensitivity 50 (a common shooter scale). */
   yawPerCount: 0.022,
   /** Looking further up or down than this is clamped (degrees). */
   maxPitch: 89,
@@ -30,14 +30,26 @@ export const AIM = {
   spawnGrow: 0.12,
 } as const;
 
-/** Aim sensitivity setting: the multiplier on AIM.yawPerCount. */
-export const AIM_SENS = { min: 0.01, max: 20, default: 1 } as const;
-
 /** Mouse DPI, used only to show the sensitivity as cm per full turn. */
 export const AIM_DPI = { min: 100, max: 32000, default: 800 } as const;
 
-/** Centimetres of mouse travel for a full 360° turn. */
-export function cmPer360(sensitivity: number, dpi: number): number {
-  const counts = 360 / (AIM.yawPerCount * sensitivity);
+/**
+ * How much the mouse sensitivity slider (0..100, steps of 5) scales movement. Each step
+ * of 5 is one of Windows' 20 pointer-speed levels and uses that level's multiplier, so
+ * turning in Aim mode speeds up exactly as the cursor does: 50 is 1x, 100 is 3.5x.
+ */
+const LEVEL_MULTIPLIER = [
+  0.03125, 0.0625, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5,
+  2.75, 3, 3.25, 3.5,
+] as const;
+
+export function turnMultiplier(slider: number): number {
+  const level = Math.max(1, Math.round(Math.min(100, Math.max(0, slider)) / 5));
+  return LEVEL_MULTIPLIER[level - 1];
+}
+
+/** Centimetres of mouse travel for a full 360° turn at a slider value and DPI. */
+export function cmPer360(slider: number, dpi: number): number {
+  const counts = 360 / (AIM.yawPerCount * turnMultiplier(slider));
   return (counts / dpi) * 2.54;
 }
