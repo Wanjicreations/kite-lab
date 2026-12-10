@@ -4,9 +4,11 @@
 import type { DifficultyKey } from '../config';
 import {
   DEFAULT_SETTINGS,
+  MOUSE_SPEED,
   attackSpeedLabel,
   bindableKey,
   clampAttackSpeed,
+  clampMouseSpeed,
   keyLabel,
   rebindKey,
   type KeyAction,
@@ -30,6 +32,9 @@ export class SettingsPanel {
   private readonly mute = byId('setMute', HTMLInputElement);
   /** In the Display section, which is shown only in the Windows app. */
   private readonly lockCursor = byId('setLockCursor', HTMLInputElement);
+  private readonly mouseOn = byId('setMouseOn', HTMLInputElement);
+  private readonly mouse = byId('setMouse', HTMLInputElement);
+  private readonly mouseOut = byId('setMouseOut', HTMLOutputElement);
   private readonly hint = byId('bindHint');
   private readonly bindButtons: HTMLButtonElement[];
   /** Action waiting for a key press, if any. */
@@ -62,6 +67,14 @@ export class SettingsPanel {
     this.mute.addEventListener('change', () => update({ muted: this.mute.checked }));
     this.lockCursor.addEventListener('change', () =>
       update({ lockCursor: this.lockCursor.checked }),
+    );
+    this.mouseOn.addEventListener('change', () =>
+      update({
+        mouseSpeed: this.mouseOn.checked ? clampMouseSpeed(Number(this.mouse.value)) : null,
+      }),
+    );
+    this.mouse.addEventListener('input', () =>
+      update({ mouseSpeed: clampMouseSpeed(Number(this.mouse.value)) }),
     );
 
     for (const b of this.bindButtons) {
@@ -144,6 +157,10 @@ export class SettingsPanel {
     this.volOut.value = `${pct}%`;
     this.mute.checked = s.muted;
     this.lockCursor.checked = s.lockCursor;
+    this.mouseOn.checked = s.mouseSpeed !== null;
+    const speed = s.mouseSpeed ?? MOUSE_SPEED.default;
+    this.mouse.value = String(speed);
+    this.mouseOut.value = s.mouseSpeed === null ? 'Windows' : String(speed);
     for (const b of this.bindButtons) {
       const action = b.dataset.bind as KeyAction;
       const on = this.listening === action;

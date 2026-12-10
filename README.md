@@ -7,9 +7,9 @@ top-down action games, inspired by MOBA games:
 - **Kiting:** auto-attacking, then moving between attacks so enemies never catch you,
   without cancelling the attack by moving too early.
 
-Pick one of four 60-second training modes (kiting, last-hitting, skillshot dodging and
-target focus) on one of three maps, and get a breakdown of how cleanly you played at
-the end.
+Pick one of five 60-second training modes (kiting, last-hitting, skillshot dodging,
+target focus and survival) on one of three maps, and get a breakdown of how cleanly you
+played at the end.
 
 This is a fan-made practice tool. All shapes and colours are original, and it uses no
 third-party game names, art, icons, sounds or fonts.
@@ -56,6 +56,12 @@ In the app:
   fullscreen, the game area in a window), so a fast flick can't land a click on another
   screen. It's released whenever you pause, finish a run, open a menu or switch away
   (Alt+Tab, the Windows key). Turn it off under **Settings → Display**.
+- **Mouse sensitivity** (Settings → Display, off by default): 0–100 in steps of 5. Each
+  step of 5 is one of Windows' 20 pointer-speed levels, and 50 is the Windows default
+  (level 10). It applies only while the game is focused. Your own Windows speed comes
+  back when you switch away, minimise or quit, and is never overwritten in your Windows
+  profile. If the app is killed before it can restore your speed, the next launch
+  restores it.
 - **Quit** on the main menu closes the app.
 - Settings, best scores and run history are saved in `%APPDATA%\kite-lab`.
 
@@ -67,10 +73,11 @@ Notes:
   `npm run dist:win` fails with `could not open file ... .nsh`, move the project to a
   shorter folder path.
 - The cursor lock uses the Windows `ClipCursor` function through
-  [koffi](https://koffi.dev/), the app's only runtime dependency. It's loaded only by the
-  desktop shell (`electron/cursor-clip.cjs`), never by the game page.
+  [koffi](https://koffi.dev/), and mouse sensitivity uses `SystemParametersInfo`
+  (`electron/mouse-speed.cjs`). koffi is loaded only by the desktop shell, never by the
+  game page.
 - The page talks to the desktop shell only through `electron/preload.cjs` (fullscreen,
-  cursor lock and quit). It has no Node access and is served from a private `app://` origin with
+  cursor lock, mouse sensitivity, updates and quit). It has no Node access and is served from a private `app://` origin with
   a strict Content Security Policy.
 
 ## Controls
@@ -124,6 +131,10 @@ until the timer bar under you fills again. That gap is where kiting happens.
 
 - Attack speed 0.9/s (one attack every 1.11 s), range 260 units to the enemy's edge.
 - Shots are homing and always land unless the target dies first.
+
+The rest of this section describes the enemies in **Survival**, the horde mode; Kiting
+has its own fighters (see [Training modes](#training-modes)).
+
 - Grunts (red), runners (orange, from 12 s) and tanks (purple, from 28 s) deal contact
   damage at most once every 0.8 s each.
 - With **Dashers and spitters** on (Settings → Gameplay, on by default), two more kinds
@@ -146,10 +157,32 @@ Difficulty changes enemy speed, spawn rate and the maximum number of enemies ali
 ## Training modes
 
 Pick the mode and map on the menu. Each mode keeps its own history and best scores per
-difficulty; kiting keeps the history and bests you already had.
+difficulty. Survival keeps the history and bests from before modes existed (it was the
+original kiting mode).
 
-- **Kiting** (the original): enemies chase you; shoot them and move between autos so they
-  never reach you. Everything above and the stats table below describe this mode.
+- **Kiting**: a skirmish against a few tough melee fighters, the way a marksman kites in
+  a real fight. Waves arrive from the side of the arena farthest from you, never more
+  than 3 / 4 / 5 alive (Easy / Normal / Hard). Fighters don't hurt on touch: when one
+  reaches you it stops and shows a **red cone** that fills over 0.6 / 0.48 / 0.4 s, then
+  swings. Anything of you inside the cone when it fills takes the hit; step back or
+  sideways out of it and it misses ("dodged"), then stands still for 0.5 s (white
+  outline) while you shoot it. The loop is shoot, step, shoot.
+  - **Brawlers** (red, diamond pointing where they face): 6 HP, nearly as fast as you
+    (160 units/s against your 195 on Normal).
+  - **Divers** (the teal dashers, from the third wave): lunge along a shown lane to close
+    the gap (the lunge hurts if it connects), then fight like a brawler.
+  - **Spitter** (pink, from the fourth wave, one at a time): pokes from just outside your
+    range with slow bolts, so you have to step in to kill it.
+
+  The first four waves are always the same (one brawler; two; a diver and a brawler; two
+  brawlers and a spitter); after that they are random. Results: kills, **dodged %**
+  (swings, lunges and bolts that missed you), kite efficiency, attack uptime, damage
+  taken, cancelled autos and click accuracy. Standing still and trading never works here.
+
+- **Survival** (the original mode): a horde pours in from every side and hurts on touch;
+  shoot, keep moving and last the minute. You will be swarmed, so this trains staying
+  alive more than clean kiting. The enemies above and the stats table below describe this
+  mode.
 - **Last-hitting**: every 14 seconds a wave of three melee and three ranged minions walks
   in from the right and holds a line, while an unseen allied wave chips 2–6 health off
   each of them every half second or so (faster on Hard). Your shots deal 10 damage, and
@@ -177,15 +210,15 @@ Maps: **Pillar Arena** (the original four pillars), **Open Field** (no cover) an
 
 | Stat                      | Meaning                                                                                                                                                                                       |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Score**                 | Points per kill (grunt 100, runner 150, tank 250, dasher and spitter 200) plus the survival bonus. The best score is saved per mode and difficulty in your browser.                           |
+| **Score**                 | Points per kill (grunt 100, runner 150, tank 250, dasher and spitter 200; kiting: brawler 150) plus the survival bonus. The best score is saved per mode and difficulty in your browser.      |
 | **Kills**                 | Enemies killed.                                                                                                                                                                               |
 | **Survived**              | Seconds until you were caught, or 60.0.                                                                                                                                                       |
 | **Target-click accuracy** | Right-clicks that landed on an enemy, divided by those plus **near-misses** (ground right-clicks within 34 units of an enemy, shown as a yellow X). Measures how precisely you click targets. |
 | **Kite efficiency**       | Of the time between a shot firing and the next attack becoming ready, the share you spent moving. High means you used the free time to reposition.                                            |
 | **Attack uptime**         | Shots × attack interval ÷ time survived (capped at 100%). How close you got to attacking non-stop.                                                                                            |
 | **Cancelled autos**       | Attacks you cancelled by moving or re-targeting during the wind-up.                                                                                                                           |
-| **Damage taken**          | Total contact and bolt damage.                                                                                                                                                                |
-| **Dodged**                | Only with dashers and spitters: the share of lunges and bolts that missed you. Bolts stopped by a pillar count as dodged.                                                                     |
+| **Damage taken**          | Total contact, swing and bolt damage.                                                                                                                                                         |
+| **Dodged**                | Kiting, or survival with dashers and spitters: the share of swings, lunges and bolts that missed you. Bolts stopped by a pillar count as dodged.                                              |
 | **APM**                   | Right-clicks, attack-moves and stops per minute.                                                                                                                                              |
 
 The aim is high kite efficiency **and** high uptime with few cancels: move between
@@ -220,7 +253,7 @@ src/
   report.ts        per-mode results tiles, headline stat and coaching tip
   core/            fixed-timestep loop, input -> commands, seeded RNG, viewport
   sim/             pure game logic: state, commands, player, enemies, projectiles, bolts,
-                   stats, and one file per extra mode (lasthit, dodge, focus)
+                   stats, and one file per extra mode (skirmish, lasthit, dodge, focus)
   review.ts        run log for the results-screen click map (built from sim events)
   render/          canvas renderer, cached arena layer, HUD, effects, F3 overlay
   ui/              DOM overlays (menu, pause, results) and localStorage helpers

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HISTORY_LIMIT, addRun, sanitizeHistory, trendOf, type RunRecord } from '../src/history';
+import { historyKey } from '../src/modes';
 
 const run = (score: number, kite = 50): RunRecord => ({
   at: 1,
@@ -70,13 +71,21 @@ describe('attack speed in history', () => {
 });
 
 describe('modes and maps in history', () => {
-  it('fills in kiting, the arena and kite efficiency for runs saved before modes', () => {
+  it('fills in survival, the arena and kite efficiency for runs saved before modes', () => {
     const { mode: _m, map: _p, focus: _f, ...old } = run(5, 42);
     void _m;
     void _p;
     void _f;
     const h = sanitizeHistory({ normal: [old] });
-    expect(h.normal?.[0]).toMatchObject({ mode: 'kite', map: 'arena', focus: 42 });
+    expect(h.normal?.[0]).toMatchObject({ mode: 'survival', map: 'arena', focus: 42 });
+  });
+
+  it('files horde runs saved as "kite" under Survival, and keeps new kiting runs apart', () => {
+    const h = sanitizeHistory({ normal: [run(5, 42)], 'kite:normal': [run(7, 60)] });
+    expect(h.normal?.[0].mode).toBe('survival');
+    expect(h['kite:normal']?.[0].mode).toBe('kite');
+    expect(historyKey('survival', 'hard')).toBe('hard');
+    expect(historyKey('kite', 'hard')).toBe('kite:hard');
   });
 
   it('falls back to the arena for an unknown map id', () => {

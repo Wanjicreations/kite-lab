@@ -20,6 +20,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { createCursorClip } = require('./cursor-clip.cjs');
+const { createMouseSpeed } = require('./mouse-speed.cjs');
 const { createUpdater } = require('./updater.cjs');
 
 const SCHEME = 'app';
@@ -132,6 +133,8 @@ function serveDist(request) {
 let win = null;
 /** @type {ReturnType<typeof createCursorClip> | null} */
 let cursorClip = null;
+/** @type {ReturnType<typeof createMouseSpeed> | null} */
+let mouseSpeed = null;
 
 function createWindow() {
   const saved = loadWindowState();
@@ -158,6 +161,7 @@ function createWindow() {
 
   win.once('ready-to-show', () => win?.show());
   cursorClip = createCursorClip(win);
+  mouseSpeed = createMouseSpeed(win, app.getPath('userData'));
 
   // F11 / Alt+Enter are handled in the page (src/ui/desktop-ui.ts) and come
   // back through kite:set-fullscreen.
@@ -166,11 +170,13 @@ function createWindow() {
   win.on('leave-full-screen', notify);
   win.on('close', () => {
     cursorClip?.release();
+    mouseSpeed?.release();
     if (win) saveWindowState(win);
   });
   win.on('closed', () => {
     win = null;
     cursorClip = null;
+    mouseSpeed = null;
   });
 
   // The game never navigates or opens windows; refuse anything that tries.
@@ -200,6 +206,10 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.on('kite:quit', () => app.quit());
     // The page asks for the lock only while a run is active and unpaused.
     ipcMain.on('kite:cursor-lock', (_e, on) => cursorClip?.setWanted(Boolean(on)));
+    // Mouse sensitivity (0..100) while the window is focused, or null for Windows' own.
+    ipcMain.on('kite:mouse-speed', (_e, v) =>
+      mouseSpeed?.setWanted(typeof v === 'number' ? v : null),
+    );
 
     const updater = createUpdater((status) => win?.webContents.send('kite:update', status));
     ipcMain.handle('kite:get-update', () => updater.status);
@@ -211,6 +221,9 @@ if (!app.requestSingleInstanceLock()) {
     updater.start();
   });
 
-  app.on('before-quit', () => cursorClip?.release());
+  app.on('before-quit', () => {
+    cursorClip?.release();
+    mouseSpeed?.release();
+  });
   app.on('window-all-closed', () => app.quit());
 }

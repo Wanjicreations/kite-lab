@@ -86,6 +86,7 @@ function applySettings(next: Settings): void {
   inputOptions.leftClickAttackMove = settings.leftClickAttackMove;
   audio.setVolume(settings.volume, settings.muted);
   applyPalette();
+  desktop?.setMouseSpeed(settings.mouseSpeed);
   if (!state) {
     // The menu draws the chosen map behind it.
     map = mapById(settings.map);
@@ -123,7 +124,10 @@ const results = new ResultsOverlay(startGame, () => {
   state = null;
   menu.show();
 });
-if (desktop) setupDesktopUi(desktop);
+if (desktop) {
+  setupDesktopUi(desktop);
+  desktop.setMouseSpeed(settings.mouseSpeed);
+}
 
 function startGame(): void {
   showRange = settings.showRange;

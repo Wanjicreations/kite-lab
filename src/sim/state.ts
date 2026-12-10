@@ -4,6 +4,7 @@ import {
   LASTHIT,
   TARGET,
   PLAYER,
+  SKIRMISH,
   SPAWN,
   attackTiming,
   type AttackTiming,
@@ -67,14 +68,15 @@ export interface Player {
 }
 
 /**
- * What a dasher or spitter is doing. Other kinds stay in 'move'.
+ * What an enemy with a special move is doing. Plain chasers stay in 'move'.
  * - move: walking (dasher: toward the player; spitter: to its preferred distance)
  * - windup: standing still before a lunge or shot (the telegraph)
  * - dash: lunging (dasher only)
- * - recover: standing still after a lunge (dasher only)
+ * - swing: standing still winding up a melee swing (kiting mode)
+ * - recover: standing still after a lunge or swing: free hits
  * - hold: standing at its spot (last-hitting minions)
  */
-export type EnemyMode = 'move' | 'windup' | 'dash' | 'recover' | 'hold';
+export type EnemyMode = 'move' | 'windup' | 'dash' | 'swing' | 'recover' | 'hold';
 
 export interface Enemy {
   id: number;
@@ -189,8 +191,10 @@ export interface SimState {
   casters: Caster[];
   /** Skillshot-dodge ground blasts. */
   blasts: Blast[];
-  /** Seconds until the next cast (skillshot dodge) or wave (last-hitting). */
+  /** Seconds until the next cast (skillshot dodge) or wave (last-hitting, kiting). */
   modeTimer: number;
+  /** Kiting: waves sent so far. */
+  wave: number;
   /** Target focus: the group's centre and where it is drifting to. */
   group: { x: number; y: number; destX: number; destY: number };
   /** Target focus: tick the current mark appeared (-1 before the first). */
@@ -221,7 +225,7 @@ export interface SimState {
 
 export interface CreateStateOptions {
   seed: number;
-  /** Training mode; defaults to kiting. */
+  /** Training mode; defaults to survival (the original horde). */
   mode?: ModeKey;
   difficulty?: DifficultyKey;
   /** Attacks per second; defaults to the prototype's 0.9. */
@@ -235,7 +239,7 @@ export function createState(opts: CreateStateOptions): SimState {
   const map = opts.map ?? ARENA;
   const difficultyKey = opts.difficulty ?? 'normal';
   const { x, y } = map.playerStart;
-  const mode = opts.mode ?? 'kite';
+  const mode = opts.mode ?? 'survival';
   return {
     seed: opts.seed,
     mode,
@@ -270,7 +274,13 @@ export function createState(opts: CreateStateOptions): SimState {
     bolts: [],
     casters: mode === 'dodge' ? createCasters(map) : [],
     blasts: [],
-    modeTimer: mode === 'lasthit' ? LASTHIT.firstWave : DODGE.firstCast,
+    modeTimer:
+      mode === 'lasthit'
+        ? LASTHIT.firstWave
+        : mode === 'kite'
+          ? SKIRMISH.firstWave
+          : DODGE.firstCast,
+    wave: 0,
     group: { x: x + TARGET.startOffset, y, destX: x + TARGET.startOffset, destY: y },
     markTick: -1,
     spawnTimer: SPAWN.firstDelay,

@@ -31,6 +31,19 @@ export interface Settings {
   muted: boolean;
   /** Windows app: keep the cursor inside the window during a run. */
   lockCursor: boolean;
+  /** Windows app: mouse sensitivity while the game is focused (MOUSE_SPEED.min..max in
+   *  steps), or null to keep your Windows pointer speed. */
+  mouseSpeed: number | null;
+}
+
+/** Mouse sensitivity slider. 50 is Windows' default pointer speed; each step of 5 is one
+ *  of Windows' 20 speed levels. */
+export const MOUSE_SPEED = { min: 0, max: 100, step: 5, default: 50 } as const;
+
+/** Rounds to the nearest step and clamps to the slider. */
+export function clampMouseSpeed(v: number): number {
+  const { min, max, step } = MOUSE_SPEED;
+  return Math.round(Math.min(max, Math.max(min, v)) / step) * step;
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
@@ -46,6 +59,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   volume: 0.6,
   muted: false,
   lockCursor: true,
+  mouseSpeed: null,
 };
 
 export type KeyAction = keyof KeyBindings;
@@ -134,5 +148,9 @@ export function sanitizeSettings(raw: unknown): Settings {
     volume,
     muted: bool(r.muted, d.muted),
     lockCursor: bool(r.lockCursor, d.lockCursor),
+    mouseSpeed:
+      typeof r.mouseSpeed === 'number' && Number.isFinite(r.mouseSpeed)
+        ? clampMouseSpeed(r.mouseSpeed)
+        : null,
   };
 }

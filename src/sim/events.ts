@@ -13,6 +13,8 @@ export type SimEventType =
   | 'kill' // enemy died; value = score
   | 'damage' // player took damage (contact or bolt), at the player; value = amount
   | 'dashWindup' // a dasher started showing its lane
+  | 'swingWindup' // kiting: a fighter started winding up a melee swing
+  | 'whiff' // kiting: a swing missed you; at the fighter
   | 'enemyShot' // a spitter released a bolt
   | 'boltBlocked' // a bolt hit a pillar or wall
   | 'blastWarn' // skillshot dodge: a ground blast was marked

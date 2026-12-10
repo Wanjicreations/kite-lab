@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SETTINGS,
@@ -62,6 +63,7 @@ describe('loading settings', () => {
       volume: 3,
       muted: true,
       lockCursor: false,
+      mouseSpeed: 35,
       showRange: false,
       leftClickAttackMove: true,
       keys: { attackMove: 'q', stop: 'w', toggleRange: 'e' },
@@ -76,6 +78,7 @@ describe('loading settings', () => {
       volume: 1,
       muted: true,
       lockCursor: false,
+      mouseSpeed: 35,
       showRange: false,
       leftClickAttackMove: true,
       keys: { attackMove: 'q', stop: 'w', toggleRange: 'e' },
@@ -99,5 +102,29 @@ describe('loading settings', () => {
     const s = sanitizeSettings({ keys: { attackMove: 'x', stop: 'x', toggleRange: 'x' } });
     const used = Object.values(s.keys);
     expect(new Set(used).size).toBe(used.length);
+  });
+});
+
+describe('mouse sensitivity', () => {
+  it('defaults to your Windows speed (null)', () => {
+    expect(DEFAULT_SETTINGS.mouseSpeed).toBeNull();
+    expect(sanitizeSettings({}).mouseSpeed).toBeNull();
+  });
+
+  it('keeps 0..100 in steps of 5, rounding and clamping anything else', () => {
+    expect(sanitizeSettings({ mouseSpeed: 0 }).mouseSpeed).toBe(0);
+    expect(sanitizeSettings({ mouseSpeed: 45 }).mouseSpeed).toBe(45);
+    expect(sanitizeSettings({ mouseSpeed: 47 }).mouseSpeed).toBe(45);
+    expect(sanitizeSettings({ mouseSpeed: 48 }).mouseSpeed).toBe(50);
+    expect(sanitizeSettings({ mouseSpeed: 140 }).mouseSpeed).toBe(100);
+    expect(sanitizeSettings({ mouseSpeed: -3 }).mouseSpeed).toBe(0);
+    expect(sanitizeSettings({ mouseSpeed: 'fast' }).mouseSpeed).toBeNull();
+  });
+
+  it('maps each step of 5 to one Windows pointer-speed level, 50 = the default 10', () => {
+    const { speedLevel } = createRequire(import.meta.url)('../electron/mouse-speed.cjs') as {
+      speedLevel: (v: number) => number;
+    };
+    expect([0, 5, 10, 45, 50, 55, 100].map(speedLevel)).toEqual([1, 1, 2, 9, 10, 11, 20]);
   });
 });

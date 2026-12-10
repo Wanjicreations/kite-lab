@@ -3,7 +3,7 @@
 
 import type { DifficultyKey } from './config';
 
-export type ModeKey = 'kite' | 'lasthit' | 'dodge' | 'target';
+export type ModeKey = 'kite' | 'survival' | 'lasthit' | 'dodge' | 'target';
 
 export interface ModeDef {
   readonly key: ModeKey;
@@ -23,8 +23,19 @@ export const MODES: Readonly<Record<ModeKey, ModeDef>> = {
     key: 'kite',
     name: 'Kiting',
     blurb:
-      'Enemies chase you. Auto-attack them, then move between autos so they never reach you. ' +
-      'Survive 60 seconds and score as high as you can.',
+      'A few tough fighters come at you from the far side. They hit hard but must stop and ' +
+      'swing first: step out of the red cone, then punish the miss. Shoot, step, shoot. ' +
+      'Later waves bring divers that lunge and a ranged poker. Survive 60 seconds.',
+    hasHp: true,
+    attacks: true,
+    focusLabel: 'Kite efficiency',
+  },
+  survival: {
+    key: 'survival',
+    name: 'Survival',
+    blurb:
+      'A horde pours in from every side and hurts on touch. Auto-attack, keep moving and ' +
+      'last 60 seconds. You will be swarmed: this is about staying alive, not clean kiting.',
     hasHp: true,
     attacks: true,
     focusLabel: 'Kite efficiency',
@@ -64,7 +75,7 @@ export const MODES: Readonly<Record<ModeKey, ModeDef>> = {
 };
 
 /** Modes in menu order. */
-export const MODE_LIST: readonly ModeKey[] = ['kite', 'lasthit', 'dodge', 'target'];
+export const MODE_LIST: readonly ModeKey[] = ['kite', 'lasthit', 'dodge', 'target', 'survival'];
 
 export const DEFAULT_MODE: ModeKey = 'kite';
 
@@ -72,9 +83,10 @@ export const isModeKey = (v: unknown): v is ModeKey =>
   typeof v === 'string' && (MODE_LIST as readonly string[]).includes(v);
 
 /**
- * Where a run is filed in the history and best scores. Kiting keeps the plain
- * difficulty key it always used, so existing history and bests carry over.
+ * Where a run is filed in the history and best scores. Survival (the horde that used
+ * to be the kiting mode) keeps the plain difficulty key it always used, so existing
+ * history and bests stay with it.
  */
 export function historyKey(mode: ModeKey, difficulty: DifficultyKey): string {
-  return mode === 'kite' ? difficulty : `${mode}:${difficulty}`;
+  return mode === 'survival' ? difficulty : `${mode}:${difficulty}`;
 }

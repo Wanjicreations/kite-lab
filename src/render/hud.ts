@@ -52,6 +52,7 @@ function counterText(s: SimState): string {
   const st = s.stats;
   switch (s.mode) {
     case 'kite':
+    case 'survival':
       return killsText.get(st.kills);
     case 'lasthit':
       return csText.get(st.kills * 10000 + st.missed);

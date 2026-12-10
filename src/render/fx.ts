@@ -18,7 +18,8 @@ type FxKind =
   | 'boom'
   | 'lost'
   | 'wrong'
-  | 'mark';
+  | 'mark'
+  | 'whiff';
 
 interface Fx {
   active: boolean;
@@ -102,6 +103,9 @@ export class FxSystem {
           break;
         case 'blastLanded':
           this.add('boom', ev.x, ev.y, 0);
+          break;
+        case 'whiff':
+          this.add('whiff', ev.x, ev.y, 0);
           break;
         default:
           break;
@@ -209,6 +213,13 @@ export class FxSystem {
           ctx.fillStyle = this.palette.missedText;
           ctx.font = FONT_CANCEL;
           ctx.fillText(f.val === 1 ? 'too late' : 'missed', f.x, f.y - 14 - k * 20);
+          break;
+        case 'whiff':
+          // Above the fighter that missed: it is standing still now, so hit it.
+          ctx.globalAlpha = 1 - k;
+          ctx.fillStyle = this.palette.killText;
+          ctx.font = FONT_CANCEL;
+          ctx.fillText('dodged', f.x, f.y - 34 - k * 20);
           break;
         case 'cancel':
           ctx.globalAlpha = 1 - k;

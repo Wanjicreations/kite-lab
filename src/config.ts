@@ -77,6 +77,8 @@ export type EnemyKind =
   | 'tank'
   | 'dasher'
   | 'spitter'
+  // Kiting (skirmish) mode
+  | 'brawler'
   // Last-hitting mode
   | 'melee'
   | 'ranged'
@@ -99,6 +101,9 @@ export const ENEMY_TYPES: Readonly<Record<EnemyKind, EnemyType>> = {
   // Extra enemies (setting "Dashers and spitters"). Not in the prototype.
   dasher: { hp: 3, radius: 17, speed: 92, damage: 14, score: 200 },
   spitter: { hp: 2, radius: 16, speed: 88, damage: 6, score: 200 },
+  // Kiting: a melee fighter nearly as fast as you. It stops to wind up a swing you can
+  // step out of. Divers in kiting are dashers (lunge, then swing like a brawler).
+  brawler: { hp: 6, radius: 20, speed: 160, damage: 14, score: 150 },
   // Last-hitting minions: harmless, worth gold (score) only if you land the killing blow.
   melee: { hp: 48, radius: 15, speed: 80, damage: 0, score: 20 },
   ranged: { hp: 32, radius: 13, speed: 80, damage: 0, score: 15 },
@@ -129,6 +134,44 @@ export const TARGET = {
   spin: 0.9,
   /** Score lost for each attack order on an unmarked unit (score never drops below 0). */
   wrongPenalty: 50,
+} as const;
+
+/**
+ * Kiting (skirmish) mode: a few tough melee enemies at a time, arriving in waves from
+ * the far side. They don't hurt on touch: they stop and wind up a swing (a cone in front
+ * of them), so the skill is stepping out of it, then punishing the whiff.
+ */
+export const SKIRMISH = {
+  /** Seconds before the first wave. */
+  firstWave: 0.8,
+  /** Seconds between waves, and the shorter wait once the arena is clear. */
+  waveGap: { easy: 12, normal: 10, hard: 8 },
+  clearedGap: 1.2,
+  /** At most this many enemies alive; a wave only fills up to it. */
+  cap: { easy: 3, normal: 4, hard: 5 },
+  /** Enemy speed multiplier. Gentler than the other modes' on Hard: a fighter as fast as
+   *  you could never be kited, only out-dodged. */
+  speed: { easy: 0.8, normal: 1, hard: 1.05 },
+  /** Enemies spawn this far inside the far side, spread this far apart. */
+  spawnInset: 30,
+  spawnSpread: 64,
+  /** Chance per enemy (from wave 5) of a diver (dasher), and of a spitter. */
+  diverChance: 0.3,
+  spitterChance: 0.18,
+  /** At most this many spitters alive. */
+  maxSpitters: 1,
+  swing: {
+    /** Starts a swing when its edge is within this of yours. */
+    trigger: 16,
+    /** The swing hits within this of its edge to yours... */
+    reach: 52,
+    /** ...and within this many degrees either side of where it aimed. */
+    halfAngle: 60,
+    /** Seconds standing still with the cone shown (shorter on harder difficulties). */
+    windup: { easy: 0.6, normal: 0.48, hard: 0.4 },
+    /** Seconds standing still after the swing: the window to punish it. */
+    recover: 0.5,
+  },
 } as const;
 
 /**

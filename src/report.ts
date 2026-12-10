@@ -15,6 +15,7 @@ export interface Tile {
 export function focusOf(mode: ModeKey, s: StatsSummary): number {
   switch (mode) {
     case 'kite':
+    case 'survival':
       return s.kiteEfficiency;
     case 'lasthit':
       return s.csPercent;
@@ -29,6 +30,29 @@ export function focusOf(mode: ModeKey, s: StatsSummary): number {
 export function resultTiles(mode: ModeKey, s: StatsSummary): Tile[] {
   switch (mode) {
     case 'kite':
+      return [
+        { value: s.kills, label: 'Kills' },
+        { value: `${s.timeSurvived.toFixed(1)}s`, label: 'Survived' },
+        {
+          value: s.dodgeChances > 0 ? `${s.dodged}%` : '-',
+          label: 'Dodged',
+          hint: `Swings, lunges and bolts that missed you (${s.dodgeChances})`,
+        },
+        {
+          value: `${s.kiteEfficiency}%`,
+          label: 'Kite efficiency',
+          hint: 'Time spent moving between autos',
+        },
+        { value: `${s.uptime}%`, label: 'Attack uptime', hint: 'How close you got to max DPS' },
+        { value: s.damageTaken, label: 'Damage taken' },
+        { value: s.cancels, label: 'Cancelled autos', hint: 'Moved during wind-up' },
+        {
+          value: `${s.accuracy}%`,
+          label: 'Target-click accuracy',
+          hint: 'Right-clicks on enemies vs. near-misses',
+        },
+      ];
+    case 'survival':
       return [
         { value: s.kills, label: 'Kills' },
         { value: `${s.timeSurvived.toFixed(1)}s`, label: 'Survived' },
@@ -119,6 +143,8 @@ export function modeTip(
 ): CoachTip {
   switch (mode) {
     case 'kite':
+      return coachingTip(s, survived, true);
+    case 'survival':
       return coachingTip(s, survived);
     case 'lasthit':
       return lastHitTip(s);

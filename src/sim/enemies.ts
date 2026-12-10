@@ -119,7 +119,7 @@ export function addEnemy(state: SimState, kind: EnemyKind, x: number, y: number)
   return e;
 }
 
-function aliveOfKind(state: SimState, kind: EnemyKind): number {
+export function aliveOfKind(state: SimState, kind: EnemyKind): number {
   let n = 0;
   for (const e of state.enemies) if (!e.dead && e.kind === kind) n++;
   return n;
@@ -226,7 +226,7 @@ export function updateEnemies(state: SimState): void {
 }
 
 /** Walks straight at the player, stopping when touching. */
-function chase(e: Enemy, p: Player): void {
+export function chase(e: Enemy, p: Player): void {
   const d = Math.hypot(e.x - p.x, e.y - p.y);
   if (d > e.radius + PLAYER.radius - ENEMY.chaseStopOverlap) {
     moveToward(e, p.x, p.y, e.speed, DT);
@@ -234,7 +234,7 @@ function chase(e: Enemy, p: Player): void {
 }
 
 /** Points the enemy's aim at the player (keeps the old aim if they overlap exactly). */
-function aimAtPlayer(e: Enemy, p: Player): number {
+export function aimAtPlayer(e: Enemy, p: Player): number {
   const dx = p.x - e.x;
   const dy = p.y - e.y;
   const d = Math.hypot(dx, dy);
@@ -246,7 +246,7 @@ function aimAtPlayer(e: Enemy, p: Player): number {
 }
 
 /** Chase, then: wind-up (lane locked) -> lunge -> recover -> cooldown. */
-function updateDasher(state: SimState, e: Enemy): void {
+export function updateDasher(state: SimState, e: Enemy): void {
   const p = state.player;
   if (e.abilityTicks > 0) e.abilityTicks--;
   switch (e.mode) {
@@ -288,7 +288,7 @@ function updateDasher(state: SimState, e: Enemy): void {
 }
 
 /** Keeps just outside attack range; stands still to aim, then fires a bolt. */
-function updateSpitter(state: SimState, e: Enemy): void {
+export function updateSpitter(state: SimState, e: Enemy): void {
   const p = state.player;
   if (e.abilityTicks > 0) e.abilityTicks--;
   const d = aimAtPlayer(e, p);
