@@ -1,3 +1,5 @@
+import type { NavGrid } from '../sim/nav';
+
 export interface Point {
   readonly x: number;
   readonly y: number;
@@ -35,46 +37,75 @@ export interface MapColors {
   readonly pillarEdge: string;
 }
 
-/** A circle or polygon of open (walkable-looking) ground on the big map. */
+/** A circle or polygon of ground on the big map. */
 export type Shape =
   | { readonly kind: 'circle'; readonly x: number; readonly y: number; readonly r: number }
   | { readonly kind: 'poly'; readonly pts: readonly Point[] };
 
 export type Team = 'blue' | 'red';
 
-/** Decorative structure drawn standing on the big map (no collision). */
+/** A building on the big map. Solid: drills treat its footprint as an obstacle. */
 export interface Structure {
-  readonly kind: 'tower' | 'core';
+  readonly kind: 'tower' | 'gate' | 'core';
   readonly x: number;
   readonly y: number;
   readonly team: Team;
 }
 
-/** Scenery for a big map: everything outside `open` is raised wall. Drawing only. */
+/** A circle on the big map (rock, camp, pit, fountain, base platform). */
+export interface Spot {
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+}
+
+/** A named region, for the HUD ("Bottom lane", "River", ...). First match wins. */
+export interface Region {
+  readonly name: string;
+  readonly shapes: readonly Shape[];
+}
+
+/** Scenery for a big map: everything outside `open` is raised wall with trees on it. */
 export interface Terrain {
+  readonly size: number;
   readonly open: readonly Shape[];
-  /** Dirt lanes, drawn on the ground (subset of the open ground). */
+  /** Dirt lanes, drawn on the ground (inside the open ground). */
   readonly lanes: readonly Shape[];
   readonly river: readonly Shape[];
   readonly brush: readonly Shape[];
-  /** Base platforms. */
-  readonly bases: readonly {
-    readonly x: number;
-    readonly y: number;
-    readonly r: number;
-    readonly team: Team;
-  }[];
+  /** Base platforms, paved. */
+  readonly bases: readonly (Spot & { readonly team: Team })[];
+  readonly fountains: readonly (Spot & { readonly team: Team })[];
+  /** Sunken arenas beside the river, ringed with stones. */
+  readonly pits: readonly Spot[];
+  /** Jungle camps: a marked clearing (scenery only). */
+  readonly camps: readonly Spot[];
+  /** Solid boulders. */
+  readonly rocks: readonly Spot[];
   readonly structures: readonly Structure[];
+  readonly regions: readonly Region[];
   /** Wall height (world units), seen with the angled camera. */
   readonly wallHeight: number;
   readonly colors: {
     readonly wallTop: string;
     readonly cliff: string;
+    readonly cliffDark: string;
     readonly ground: string;
+    readonly groundDark: string;
     readonly lane: string;
+    readonly laneEdge: string;
     readonly river: string;
+    readonly riverDeep: string;
     readonly riverEdge: string;
     readonly brush: string;
+    readonly brushDark: string;
+    readonly paving: string;
+    readonly pavingLine: string;
+    readonly tree: string;
+    readonly treeDark: string;
+    readonly treeLight: string;
+    readonly rock: string;
+    readonly rockLight: string;
     readonly blue: string;
     readonly red: string;
   };
@@ -95,4 +126,6 @@ export interface MapDef {
   readonly terrain?: Terrain;
   /** Big map: what the playable area is, e.g. "Bottom lane". */
   readonly area?: string;
+  /** Walls inside the playable bounds (big map). Units stay out of them and walk around. */
+  readonly nav?: NavGrid;
 }

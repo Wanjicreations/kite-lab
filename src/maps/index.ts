@@ -2,7 +2,7 @@ import type { SimModeKey } from '../modes';
 import { ARENA } from './arena';
 import { GROVE } from './grove';
 import { OPEN_FIELD } from './open';
-import type { MapDef } from './types';
+import type { MapDef, Point } from './types';
 import { VALLEY_ID, VALLEY_NAME, valleyFor } from './valley';
 
 /** The small one-screen maps. */
@@ -24,9 +24,12 @@ export function mapById(id: string): MapDef {
   return MAPS.find((m) => m.id === id) ?? ARENA;
 }
 
-/** The map to play a mode on: on the big map, each mode has its own area. */
-export function mapFor(id: string, mode: SimModeKey): MapDef {
-  return id === VALLEY_ID ? valleyFor(mode) : mapById(id);
+/**
+ * The map to play a mode on. On the big map each mode has a default spot, or plays
+ * around `at` (picked on the minimap).
+ */
+export function mapFor(id: string, mode: SimModeKey, at?: Point): MapDef {
+  return id === VALLEY_ID ? valleyFor(mode, at) : mapById(id);
 }
 
 export const isMapId = (id: unknown): id is string =>

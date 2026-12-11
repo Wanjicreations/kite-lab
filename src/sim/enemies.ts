@@ -12,9 +12,10 @@ import {
 } from '../config';
 import { nextFloat, nextInt } from '../core/rng';
 import { fireBolt } from './bolts';
-import { resolveCircle } from './collision';
+import { placeInOpen, resolveCircle } from './collision';
 import { emit } from './emit';
 import { moveToward } from './math';
+import { travel } from './path';
 import type { Enemy, Player, SimState } from './state';
 
 const DASH_WINDUP_TICKS = secondsToTicks(DASHER.windup);
@@ -125,6 +126,7 @@ export function addEnemy(state: SimState, kind: EnemyKind, x: number, y: number)
   e.homeX = x;
   e.homeY = y;
   e.slot = 0;
+  placeInOpen(e, e.radius + 2, state.map);
   resolveCircle(e, e.radius, state.map);
   e.prevX = e.x;
   e.prevY = e.y;
@@ -219,7 +221,7 @@ export function updateEnemies(state: SimState): void {
 
     if (e.kind === 'dasher') updateDasher(state, e);
     else if (e.kind === 'spitter') updateSpitter(state, e);
-    else chase(e, p);
+    else chase(state, e);
 
     separate(e, enemies);
     resolveCircle(e, e.radius, state.map);
@@ -238,11 +240,12 @@ export function updateEnemies(state: SimState): void {
   }
 }
 
-/** Walks straight at the player, stopping when touching. */
-export function chase(e: Enemy, p: Player): void {
+/** Walks at the player (around walls), stopping when touching. */
+export function chase(state: SimState, e: Enemy): void {
+  const p = state.player;
   const d = Math.hypot(e.x - p.x, e.y - p.y);
   if (d > e.radius + PLAYER.radius - ENEMY.chaseStopOverlap) {
-    moveToward(e, p.x, p.y, e.speed, DT);
+    travel(state, e, e.radius, p.x, p.y, e.speed);
   }
 }
 
@@ -272,7 +275,7 @@ export function updateDasher(state: SimState, e: Enemy): void {
         emit(state, 'dashWindup', e.x, e.y);
       } else {
         aimAtPlayer(e, p);
-        chase(e, p);
+        chase(state, e);
       }
       break;
     }
@@ -320,7 +323,7 @@ export function updateSpitter(state: SimState, e: Enemy): void {
     return;
   }
   if (d > SPITTER.preferredDistance + SPITTER.holdBand) {
-    moveToward(e, p.x, p.y, e.speed, DT);
+    travel(state, e, e.radius, p.x, p.y, e.speed);
   } else if (d < SPITTER.preferredDistance - SPITTER.holdBand) {
     // Back straight away from the player (walls and pillars stop it).
     moveToward(e, e.x - e.aimX * 100, e.y - e.aimY * 100, e.speed, DT);

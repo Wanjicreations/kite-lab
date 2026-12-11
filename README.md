@@ -225,13 +225,24 @@ original kiting mode).
 Maps:
 
 - **Three-Lane Valley** (default): an original map in the classic MOBA layout, about four
-  screens across. Two bases in opposite corners, three lanes between them, a river
-  corner to corner and jungle in between, with towers along the lanes. Each drill plays
-  in its own spot, the same size as the classic arena: last-hitting in the bottom lane,
-  kiting in a west jungle clearing, skillshot dodge in the upper river, target focus at
-  the middle crossing and survival in the lower river. The camera follows you; outside
-  the drill area is darkened (you can't leave it), and the minimap in the bottom right
-  shows the whole map, the drill area, what the camera sees and the units.
+  screens across. Two bases in opposite corners (paved platforms with a fountain, a core
+  and a gate on each lane), three lanes lined with towers, a river corner to corner with
+  a stone-ringed pit on each bank, and jungle between: winding paths, camps, brush,
+  boulders and forested walls. The two halves are the same, turned half a turn.
+
+  Each drill plays in an arena-sized area of the map (the gold rectangle; outside it is
+  darkened). By default: last-hitting in the bottom lane, kiting in a west jungle
+  clearing, skillshot dodge in the upper river, target focus at the middle crossing and
+  survival in the lower river. **Click anywhere on the minimap** (bottom right) during a
+  drill to move it there: it restarts around that spot. Click the gold diamond to go
+  back to the default spot. Moved spots last until you close the game.
+
+  Inside the drill area the map is real: walls, boulders and buildings block you and
+  the enemies. Right-click behind a wall and you walk round it; enemies path round
+  walls to reach you; a click inside a wall walks to the nearest open ground. Drills in
+  tight jungle are harder than in the open, and all spots share one history and best
+  score per mode.
+
 - Classic one-screen maps: **Pillar Arena** (the original four pillars), **Open Field**
   (no cover) and **Grove** (eight small pillars).
 
@@ -345,11 +356,15 @@ needs no sim changes.
 The arena's floor texture, shadows and vignette are generated from the map data by
 `src/render/arena-layer.ts`, so they adapt automatically.
 
-The big map works differently: `src/maps/valley.ts` describes its scenery (`terrain`:
-open ground, lanes, river, brush, bases, towers) as circles and polygons, and
-`valleyFor(mode)` returns a `MapDef` whose `bounds` is that mode's drill area. The sim
-only sees the drill area; `src/render/terrain.ts` draws the rest, and the camera follows
-the player because the map has `terrain`.
+The big map works differently. `src/maps/valley.ts` describes it as circles and
+polygons (`terrain`: open ground, lanes, river, brush, bases, pits, camps, rocks,
+buildings), and `valleyFor(mode, at?)` returns a `MapDef` for a drill around a spot:
+its `bounds`, its rocks and buildings as `pillars`, and a `nav` grid of the walls inside
+it (`src/sim/nav.ts`: signed distance to the nearest wall, for push-out and line of
+sight). Units walk round walls along a distance field from their goal
+(`src/sim/path.ts`). Without `nav` all of this is skipped, so the classic maps play
+exactly as before. `src/render/terrain.ts` draws the scenery into cached tiles, and the
+camera follows the player because the map has `terrain`.
 
 ## Continuous integration
 

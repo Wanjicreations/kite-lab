@@ -12,7 +12,7 @@ import {
   secondsToTicks,
   type EnemyKind,
 } from '../config';
-import { nextFloat } from '../core/rng';
+import { nextFloat, nextInt } from '../core/rng';
 import { resolveCircle } from './collision';
 import { emit } from './emit';
 import {
@@ -75,14 +75,36 @@ function sendWave(state: SimState, alive: number): void {
   if (count <= 0) return;
   const b = state.map.bounds;
   const p = state.player;
-  const leftX = b.x + SKIRMISH.spawnInset;
-  const rightX = b.x + b.w - SKIRMISH.spawnInset;
-  const x = Math.abs(p.x - leftX) > Math.abs(p.x - rightX) ? leftX : rightX;
-  const margin = 100;
-  const cy = Math.max(
-    b.y + margin,
-    Math.min(b.y + b.h - margin, p.y + (nextFloat(state.rng) - 0.5) * 300),
-  );
+  let x: number;
+  let cy: number;
+  if (state.map.nav) {
+    // Walls: the farthest of a few points on the open stretches of the edge.
+    const edges = state.map.spawnEdges;
+    x = p.x;
+    cy = p.y;
+    let best = -1;
+    for (let i = 0; i < 8; i++) {
+      const e = edges[nextInt(state.rng, edges.length)];
+      const k = nextFloat(state.rng);
+      const ex = e.from.x + (e.to.x - e.from.x) * k;
+      const ey = e.from.y + (e.to.y - e.from.y) * k;
+      const d = Math.hypot(ex - p.x, ey - p.y);
+      if (d > best) {
+        best = d;
+        x = ex;
+        cy = ey;
+      }
+    }
+  } else {
+    const leftX = b.x + SKIRMISH.spawnInset;
+    const rightX = b.x + b.w - SKIRMISH.spawnInset;
+    x = Math.abs(p.x - leftX) > Math.abs(p.x - rightX) ? leftX : rightX;
+    const margin = 100;
+    cy = Math.max(
+      b.y + margin,
+      Math.min(b.y + b.h - margin, p.y + (nextFloat(state.rng) - 0.5) * 300),
+    );
+  }
   let spitters = aliveOfKind(state, 'spitter');
   for (let i = 0; i < count; i++) {
     const kind = waveKind(state, n, i, spitters);
@@ -135,7 +157,7 @@ function updateFighter(state: SimState, e: Enemy): void {
     if (--e.modeTicks <= 0) e.mode = 'move';
   } else {
     aimAtPlayer(e, p);
-    chase(e, p);
+    chase(state, e);
   }
 }
 

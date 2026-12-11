@@ -4,13 +4,16 @@
 
 import { DT, LASTHIT, secondsToTicks, type EnemyKind } from '../config';
 import { nextFloat, nextInt } from '../core/rng';
-import { resolveCircle } from './collision';
+import { placeInOpen, resolveCircle } from './collision';
 import { emit } from './emit';
 import { addEnemy, separate } from './enemies';
-import { moveToward } from './math';
+import { travel } from './path';
 import type { Enemy, SimState } from './state';
 
 const ENGAGE_TICKS = secondsToTicks(LASTHIT.engageDelay);
+
+/** Scratch point for moving a minion's spot out of walls. */
+const home = { x: 0, y: 0 };
 
 function spawnWave(state: SimState): void {
   const b = state.map.bounds;
@@ -24,8 +27,11 @@ function spawnWave(state: SimState): void {
     for (let i = 0; i < count; i++) {
       const homeY = start.y + (i - (count - 1) / 2) * LASTHIT.spacing;
       const e = addEnemy(state, kind, entryX + (offset - LASTHIT.frontOffset), homeY);
-      e.homeX = start.x + offset;
-      e.homeY = homeY;
+      home.x = start.x + offset;
+      home.y = homeY;
+      placeInOpen(home, e.radius + 4, state.map);
+      e.homeX = home.x;
+      e.homeY = home.y;
     }
   }
 }
@@ -57,7 +63,7 @@ export function updateLastHit(state: SimState): void {
     if (e.flash > 0) e.flash -= DT;
 
     if (e.mode === 'move') {
-      if (moveToward(e, e.homeX, e.homeY, e.speed, DT) <= e.speed * DT) {
+      if (travel(state, e, e.radius, e.homeX, e.homeY, e.speed) <= e.speed * DT) {
         e.mode = 'hold';
         e.abilityTicks = ENGAGE_TICKS;
       }

@@ -21,7 +21,10 @@ import { Input, type InputOptions } from './core/input';
 import { randomSeed } from './core/rng';
 import { Viewport } from './core/viewport';
 import { mapFor } from './maps';
+import type { Point } from './maps/types';
+import { DEFAULT_SPOTS } from './maps/valley';
 import { DebugOverlay } from './render/debug';
+import { minimapRect } from './render/terrain';
 import { FxSystem } from './render/fx';
 import { COLORBLIND, STANDARD } from './render/palette';
 import { Renderer } from './render/renderer';
@@ -43,14 +46,19 @@ import {
 } from './ui/storage';
 import { addRun, makeRecord } from './history';
 import { focusOf } from './report';
-import { historyKey } from './modes';
+import { historyKey, type SimModeKey } from './modes';
 import { createRunLog, recordEvents, recordPath } from './review';
 import { clampMouseSpeed, mouseSlider, type Settings } from './settings';
 
 let settings: Settings = loadSettings();
+/** Big map: where each drill plays, if moved from its default spot (this session). */
+const drillSpots: Partial<Record<SimModeKey, Point>> = {};
+/** The map for a mode, at its chosen spot on the big map. */
+const mapForMode = (mode: SimModeKey): ReturnType<typeof mapFor> =>
+  mapFor(settings.map, mode, drillSpots[mode]);
 /** The map for the chosen map and mode (Aim has none: the menu shows the kiting area). */
 const chosenMap = (): ReturnType<typeof mapFor> =>
-  mapFor(settings.map, settings.mode === 'aim' ? 'kite' : settings.mode);
+  mapForMode(settings.mode === 'aim' ? 'kite' : settings.mode);
 let map = chosenMap();
 const canvas = byId('game', HTMLCanvasElement);
 const view = new Viewport(canvas, map.world.w, map.world.h);
@@ -103,6 +111,34 @@ const aimPointer = new AimPointer(canvas, {
     }
   },
 });
+/** Clicking near a drill's default spot on the minimap goes back to it (world units). */
+const SNAP_TO_DEFAULT = 220;
+
+// Big map: clicking the minimap during a drill moves the drill there and restarts it.
+// Capture phase, so the click never reaches the game as a move or attack.
+canvas.addEventListener(
+  'pointerdown',
+  (e) => {
+    const s = state;
+    const t = map.terrain;
+    if (!s || !t || paused || s.status !== 'running' || e.pointerType === 'touch') return;
+    const r = canvas.getBoundingClientRect();
+    const x = (e.clientX - r.left) * view.dpr;
+    const y = (e.clientY - r.top) * view.dpr;
+    const mm = minimapRect(canvas.width, canvas.height, view.dpr);
+    if (x < mm.x || y < mm.y || x > mm.x + mm.size || y > mm.y + mm.size) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const wx = ((x - mm.x) / mm.size) * t.size;
+    const wy = ((y - mm.y) / mm.size) * t.size;
+    const home = DEFAULT_SPOTS[s.mode].at;
+    if (Math.hypot(wx - home.x, wy - home.y) < SNAP_TO_DEFAULT) delete drillSpots[s.mode];
+    else drillSpots[s.mode] = { x: wx, y: wy };
+    startGame();
+  },
+  { capture: true },
+);
+
 // Before the first lock (or if it was refused), clicking the view starts the run.
 canvas.addEventListener('mousedown', (e) => {
   if (aim && aim.status === 'running' && aimWaiting && e.button === 0) aimPointer.lock();
@@ -204,7 +240,7 @@ function startGame(): void {
   }
   aim = null;
   showRange = settings.showRange;
-  map = mapFor(settings.map, settings.mode);
+  map = mapForMode(settings.mode);
   renderer.setMap(map);
   renderer.centreOnArea();
   state = createState({
@@ -354,9 +390,13 @@ function setCursor(c: string): void {
   }
 }
 
+/** The current drill's default spot, marked on the minimap. */
+const spotMarker: Point[] = [{ x: 0, y: 0 }];
 const renderOpts = {
   showRange: true,
   hover: null as ReturnType<typeof enemyAt>,
+  minimapSpots: null as readonly { x: number; y: number }[] | null,
+  minimapHint: null as string | null,
   armed: false,
   leftClickAttackMove: false,
 };
@@ -396,6 +436,14 @@ const loop = startLoop(DT, {
         : null;
     renderOpts.showRange = showRange;
     renderOpts.hover = hover;
+    if (s && map.terrain) {
+      spotMarker[0] = DEFAULT_SPOTS[s.mode].at;
+      renderOpts.minimapSpots = spotMarker;
+      renderOpts.minimapHint = 'Click the minimap to move this drill';
+    } else {
+      renderOpts.minimapSpots = null;
+      renderOpts.minimapHint = null;
+    }
     renderOpts.armed = input.armed;
     renderOpts.leftClickAttackMove = inputOptions.leftClickAttackMove;
     renderer.draw(s, alpha, fx, renderOpts);
